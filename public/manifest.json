@@ -1,11 +1,11 @@
 {
-  "name": "Ev Kavgası Pro 3D",
-  "short_name": "Ev Kavgası",
+  "name": "Zam Kavgası 3D",
+  "short_name": "Zam Kavgası",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#0d111a",
-  "theme_color": "#0d111a",
+  "background_color": "#160810",
+  "theme_color": "#160810",
   "icons": [
     {
       "src": "./icon.svg",

@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.evkavgasipro.game3d',
-  appName: 'Ev Kavgasi Pro 3D',
+  appId: 'com.zamkavgasi.pro3d',
+  appName: 'ZAM KAVGASI 3D',
   webDir: 'dist',
   server: {
     androidScheme: 'http',

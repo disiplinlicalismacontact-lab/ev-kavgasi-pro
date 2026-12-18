@@ -6,7 +6,7 @@ android {
     namespace "com.evkavgasipro.game3d"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.evkavgasipro.game3d"
+        applicationId "com.zamkavgasi.pro3d"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode buildNum + 100

@@ -47,16 +47,16 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ev-kavgasi-pro-3d-apk
+          name: zam-kavgasi-3d-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk ev-kavgasi-pro.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk zam-kavgasi-3d.apk
 
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Ev Kavgasi Pro 3D - surum ${{ github.run_number }}
-          files: ev-kavgasi-pro.apk
+          name: Zam Kavgasi 3D - surum ${{ github.run_number }}
+          files: zam-kavgasi-3d.apk
           make_latest: true

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ev-kavgasi-pro-server
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node server/index.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3002

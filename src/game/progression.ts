@@ -11,14 +11,44 @@ import {
 } from './types';
 import { getShopItem } from './shop';
 
-export const UPGRADE_COSTS = [10, 22, 40];
+export interface PermanentUpgradeDef {
+  key: keyof CharacterUpgrades;
+  title: string;
+  desc: string;
+  cost: number;
+  maxLevel: number;
+}
+
+export const PERMANENT_UPGRADES: PermanentUpgradeDef[] = [
+  {
+    key: 'armor',
+    title: '🛡️ +10 Zırh',
+    desc: 'Başlangıç zırhını kalıcı olarak +10 artırır.',
+    cost: 50,
+    maxLevel: 10
+  },
+  {
+    key: 'hp',
+    title: '❤️ +20 Can',
+    desc: 'Maksimum canı +20 artırır (200 cana çıkmak 500 Altın).',
+    cost: 100,
+    maxLevel: 5
+  },
+  {
+    key: 'power',
+    title: '💥 +%6 Güç (Hasar)',
+    desc: 'Tüm fırlatma ve yakın dövüş hasarını kalıcı artırır.',
+    cost: 60,
+    maxLevel: 10
+  }
+];
 
 export const ROOM_TIERS: RoomTierSpec[] = [
   {
     roomNumber: 1,
-    roomTitle: 'Oturma Odası',
-    tierName: 'Başlangıç',
-    enemyName: 'Başlangıç Rakip',
+    roomTitle: 'Açık Ofis',
+    tierName: '1. KAT',
+    enemyName: 'İspiyoncu Meslektaş',
     enemyHp: 90,
     enemyArmor: 20,
     armorRewardOnClear: 10,
@@ -34,9 +64,9 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 2,
-    roomTitle: 'Mutfak',
-    tierName: 'Amatör',
-    enemyName: 'Amatör Kavgacı',
+    roomTitle: 'Takım Odası',
+    tierName: '2. KAT',
+    enemyName: 'Takım Lideri',
     enemyHp: 110,
     enemyArmor: 35,
     armorRewardOnClear: 20,
@@ -52,9 +82,9 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 3,
-    roomTitle: 'Yatak Odası',
-    tierName: 'Orta Seviye',
-    enemyName: 'Orta Seviye Sinirli',
+    roomTitle: 'Şef Odası',
+    tierName: '3. KAT',
+    enemyName: 'Şef',
     enemyHp: 135,
     enemyArmor: 55,
     armorRewardOnClear: 30,
@@ -70,13 +100,13 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 4,
-    roomTitle: 'Çalışma Odası',
-    tierName: 'Profesyonel',
-    enemyName: 'Profesyonel Taktikçi',
+    roomTitle: 'Departman',
+    tierName: '4. KAT',
+    enemyName: 'Departman Müdürü',
     enemyHp: 165,
     enemyArmor: 80,
     armorRewardOnClear: 40,
-    kizilReward: 11,
+    kizilReward: 10,
     naturalStrengthLevel: 3,
     aiSpeedMult: 0.91,
     aiDodgeChance: 0.36,
@@ -88,13 +118,13 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 5,
-    roomTitle: 'Geniş Salon',
-    tierName: 'Süper Yıldız',
-    enemyName: 'Süper Yıldız Şampiyon',
+    roomTitle: 'Yönetici Süiti',
+    tierName: '5. KAT',
+    enemyName: 'Müdür Yardımcısı',
     enemyHp: 200,
     enemyArmor: 110,
     armorRewardOnClear: 50,
-    kizilReward: 13,
+    kizilReward: 11,
     naturalStrengthLevel: 4,
     aiSpeedMult: 0.97,
     aiDodgeChance: 0.46,
@@ -106,13 +136,13 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 6,
-    roomTitle: 'Lüks Çatı Katı',
-    tierName: 'Deneyimli Usta',
-    enemyName: 'Deneyimli Usta',
+    roomTitle: 'Genel Müdürlük',
+    tierName: '6. KAT',
+    enemyName: 'Genel Müdür',
     enemyHp: 245,
     enemyArmor: 150,
     armorRewardOnClear: 60,
-    kizilReward: 16,
+    kizilReward: 13,
     naturalStrengthLevel: 4,
     aiSpeedMult: 1.04,
     aiDodgeChance: 0.56,
@@ -124,13 +154,13 @@ export const ROOM_TIERS: RoomTierSpec[] = [
   },
   {
     roomNumber: 7,
-    roomTitle: 'Alevli Boss Salonu',
-    tierName: 'Efsanevi Boss',
-    enemyName: 'Şeytani Efsane Boss',
+    roomTitle: 'Yönetim Kurulu',
+    tierName: 'SON BOSS',
+    enemyName: 'Büyük Patron',
     enemyHp: 320,
-    enemyArmor: 220,
+    enemyArmor: 240,
     armorRewardOnClear: 70,
-    kizilReward: 30,
+    kizilReward: 60,
     naturalStrengthLevel: 4,
     aiSpeedMult: 1.1,
     aiDodgeChance: 0.68,
@@ -158,9 +188,9 @@ const DEFAULT_MEMORY: CombatMemory = {
 
 function createDefaultSave(): PlayerSaveData {
   return {
-    name: 'Kavgacı',
+    name: 'Çalışan',
     gender: 'male',
-    kizil: 18,
+    kizil: 45,
     bestRoom: 1,
     totalWins: 0,
     totalMatches: 0,
@@ -169,7 +199,7 @@ function createDefaultSave(): PlayerSaveData {
     activeRentals: [],
     memory: { ...DEFAULT_MEMORY },
     customization: { outfitStyle: 'classic', accessory: 'none', aura: 'cyan' },
-    upgrades: { strength: 0, armor: 0, speed: 0 },
+    upgrades: { armor: 0, hp: 0, power: 0 },
     seenIntro: false
   };
 }
@@ -186,13 +216,21 @@ export class SaveManager {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return createDefaultSave();
-      const parsed = JSON.parse(raw) as Partial<PlayerSaveData>;
+      const parsed = JSON.parse(raw) as Partial<PlayerSaveData> & {
+        upgrades?: Partial<CharacterUpgrades> & { strength?: number; speed?: number };
+      };
+      const rawUpg: Partial<CharacterUpgrades> & { strength?: number; speed?: number } = parsed.upgrades || {};
+      const safeUpgrades: CharacterUpgrades = {
+        armor: typeof rawUpg.armor === 'number' ? Math.max(0, Math.min(10, Math.floor(rawUpg.armor))) : 0,
+        hp: typeof rawUpg.hp === 'number' ? Math.max(0, Math.min(5, Math.floor(rawUpg.hp))) : 0,
+        power: typeof rawUpg.power === 'number' ? Math.max(0, Math.min(10, Math.floor(rawUpg.power))) : 0
+      };
       return {
         ...createDefaultSave(),
         ...parsed,
         memory: { ...DEFAULT_MEMORY, ...(parsed.memory || {}) },
         customization: { ...createDefaultSave().customization, ...(parsed.customization || {}) },
-        upgrades: { ...createDefaultSave().upgrades, ...(parsed.upgrades || {}) },
+        upgrades: safeUpgrades,
         activeRentals: Array.isArray(parsed.activeRentals) ? parsed.activeRentals : []
       };
     } catch {
@@ -212,7 +250,6 @@ export class SaveManager {
   public pruneExpiredRentals(): void {
     const now = Date.now();
     this.data.activeRentals = this.data.activeRentals.filter((r) => r.expiresAt > now);
-    // Unequip weapon if its rental expired
     if (this.data.equippedWeapon === 'pan' && !this.isItemActive('iron_pan')) {
       this.data.equippedWeapon = 'none';
     }
@@ -251,7 +288,7 @@ export class SaveManager {
     if (!spec) return { ok: false, msg: 'Ürün bulunamadı.' };
     const price = spec.prices[days];
     if (this.data.kizil < price) {
-      return { ok: false, msg: `Yetersiz Kızıl! (${price} Kızıl gerekli)` };
+      return { ok: false, msg: `Yetersiz Altın! (${price} Altın gerekli)` };
     }
     this.data.kizil -= price;
 
@@ -275,29 +312,33 @@ export class SaveManager {
       this.data.equippedWeapon = spec.weaponKind;
     }
     this.save();
-    return { ok: true, msg: `${spec.name} (${days} Gün) aktif edildi!` };
+    return { ok: true, msg: `${spec.name} (${days} Gün) kiralandı!` };
   }
 
   public getPlayerStrengthLevel(roomNumber: number): number {
     const tier = ROOM_TIERS[Math.min(ROOM_TIERS.length - 1, Math.max(0, roomNumber - 1))];
     const base = tier.naturalStrengthLevel;
-    const perm = this.data.upgrades.strength;
+    const perm = Math.floor(this.data.upgrades.power / 2);
     const bonus = this.isItemActive('power_gloves') ? 2 : 0;
     return Math.min(4, base + perm + bonus);
   }
 
   public getPlayerBaseMaxHp(): number {
-    return this.isItemActive('battle_jacket') ? 130 : 100;
+    const perm = this.data.upgrades.hp * 20;
+    return 100 + perm + (this.isItemActive('battle_jacket') ? 30 : 0);
   }
 
   public getPlayerStartingMaxArmor(): number {
-    const perm = this.data.upgrades.armor * 15;
-    return (this.isItemActive('armor_vest') ? 85 : 50) + perm;
+    const perm = this.data.upgrades.armor * 10;
+    return 50 + perm + (this.isItemActive('armor_vest') ? 35 : 0);
+  }
+
+  public getPlayerDamageMultiplier(): number {
+    return 1 + this.data.upgrades.power * 0.06;
   }
 
   public getPlayerSpeedMultiplier(): number {
-    const perm = 1 + this.data.upgrades.speed * 0.07;
-    return perm * (this.isItemActive('speed_shoes') ? 1.24 : 1.0);
+    return this.isItemActive('speed_shoes') ? 1.2 : 1.0;
   }
 
   public setCustomization(part: Partial<CharacterCustomization>): void {
@@ -306,14 +347,17 @@ export class SaveManager {
   }
 
   public upgradeStat(stat: keyof CharacterUpgrades): { ok: boolean; msg: string } {
+    const def = PERMANENT_UPGRADES.find((d) => d.key === stat);
+    if (!def) return { ok: false, msg: 'Gelişim bulunamadı.' };
     const lv = this.data.upgrades[stat];
-    if (lv >= 3) return { ok: false, msg: 'Maksimum seviye (3/3)!' };
-    const cost = UPGRADE_COSTS[lv];
-    if (this.data.kizil < cost) return { ok: false, msg: `Yetersiz Kızıl! (${cost} Kızıl gerekli)` };
-    this.data.kizil -= cost;
+    if (lv >= def.maxLevel) return { ok: false, msg: `Maksimum seviye (${def.maxLevel}/${def.maxLevel})!` };
+    if (this.data.kizil < def.cost) {
+      return { ok: false, msg: `Yetersiz Altın! (${def.cost} Altın gerekli)` };
+    }
+    this.data.kizil -= def.cost;
     this.data.upgrades[stat] = lv + 1;
     this.save();
-    return { ok: true, msg: `Seviye ${lv + 1}'e yükseltildi!` };
+    return { ok: true, msg: `${def.title} alındı! (Sv.${lv + 1}/${def.maxLevel})` };
   }
 
   public setGender(gender: GenderRole): void {

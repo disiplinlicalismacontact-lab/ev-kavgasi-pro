@@ -18,6 +18,16 @@ const OUTFIT_COLORS: Record<OutfitStyle, { tint: string; emissive: string; emiss
   crimson: { tint: '#e07a88', emissive: '#590d22', emissiveInt: 0.08 }
 };
 
+const FLOOR_BOSS_PALETTES: Record<number, { tint: string; emissive: string; emissiveInt: number; ring: string }> = {
+  1: { tint: '#c9d6cf', emissive: '#000000', emissiveInt: 0, ring: '#94a3b8' }, // İspiyoncu Meslektaş
+  2: { tint: '#dfd0bc', emissive: '#000000', emissiveInt: 0, ring: '#f59e0b' }, // Takım Lideri
+  3: { tint: '#d4b49a', emissive: '#26140a', emissiveInt: 0.05, ring: '#f97316' }, // Şef
+  4: { tint: '#c49d80', emissive: '#331c0d', emissiveInt: 0.08, ring: '#fb7185' }, // Departman Müdürü
+  5: { tint: '#a4b8de', emissive: '#11224a', emissiveInt: 0.12, ring: '#eab308' }, // Müdür Yardımcısı
+  6: { tint: '#d9b589', emissive: '#3b150e', emissiveInt: 0.16, ring: '#f59e0b' }, // Genel Müdür
+  7: { tint: '#e08b91', emissive: '#7a0d1c', emissiveInt: 0.28, ring: '#ff1e38' } // Büyük Patron
+};
+
 const TMP_ACC_POS = new THREE.Vector3();
 const TMP_ACC_Q1 = new THREE.Quaternion();
 const TMP_ACC_Q2 = new THREE.Quaternion();
@@ -252,18 +262,16 @@ export class HumanCharacter {
       this.modelAnchor.add(body, head);
     }
 
-    // Boss Visual Escalation (rooms 3-7): crimson rage tint, glowing eyes, curved horns, Room 7 scale-up
-    if (this.slot === 2 && bossLevel >= 3) {
+    // Floor-by-floor Boss Escalation (1..7): distinct suit/hair tint, progressive height scale, subtle crimson glow on Büyük Patron
+    if (this.slot === 2) {
+      const clampedLv = Math.max(1, Math.min(7, Math.floor(bossLevel)));
+      const palette = FLOOR_BOSS_PALETTES[clampedLv] || FLOOR_BOSS_PALETTES[1];
       const ringMat = this.groundRing.material as THREE.MeshBasicMaterial;
-      ringMat.color.set(bossLevel >= 7 ? '#ff0022' : bossLevel >= 5 ? '#ff2a1a' : '#ff592e');
+      ringMat.color.set(palette.ring);
 
       if (this.glbRoot) {
-        const rageScale = bossLevel >= 7 ? 1.07 : bossLevel >= 5 ? 1.04 : 1.01;
-        this.glbRoot.scale.setScalar(rageScale);
-        const rageTint =
-          bossLevel >= 7 ? '#c24a58' : bossLevel >= 5 ? '#e07a80' : '#ffd2c8';
-        const rageEmissive = bossLevel >= 5 ? '#8a0a1b' : '#4a0610';
-        const rageIntensity = bossLevel >= 7 ? 0.42 : bossLevel >= 5 ? 0.28 : 0.14;
+        const floorScale = 0.97 + (clampedLv - 1) * 0.035; // Floor 1: 0.97 ... Floor 7 (Büyük Patron): 1.18
+        this.glbRoot.scale.setScalar(floorScale);
         this.glbRoot.traverse((obj) => {
           const m = (obj as THREE.Mesh).material;
           if (!m) return;
@@ -271,49 +279,26 @@ export class HumanCharacter {
           for (const mat of mats) {
             const sm = mat as THREE.MeshStandardMaterial;
             if (!sm.isMeshStandardMaterial) continue;
-            sm.color.multiply(new THREE.Color(rageTint));
-            sm.emissive.set(rageEmissive);
-            sm.emissiveIntensity = rageIntensity;
+            sm.color.set(palette.tint);
+            sm.emissive.set(palette.emissive);
+            sm.emissiveIntensity = palette.emissiveInt;
           }
         });
       }
 
-      const horns = new THREE.Group();
-      // Glowing angry eyes centered on Mixamo Head bone origin
-      const eyeMat = new THREE.MeshBasicMaterial({ color: bossLevel >= 7 ? '#ff0028' : '#ff2a14' });
-      for (const ex of [-0.036, 0.036]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), eyeMat);
-        eye.position.set(ex, 0.1, 0.105);
-        horns.add(eye);
-      }
-      if (bossLevel >= 5) {
-        const hornBaseMat = new THREE.MeshStandardMaterial({ color: '#1b090f', roughness: 0.3, metalness: 0.25 });
-        const hornTipMat = new THREE.MeshStandardMaterial({
-          color: '#ff2b3a',
-          emissive: bossLevel >= 7 ? '#ff1e00' : '#9b0918',
-          emissiveIntensity: bossLevel >= 7 ? 0.85 : 0.45,
-          roughness: 0.25
-        });
-        const hScale = bossLevel >= 7 ? 1.15 : bossLevel === 6 ? 0.92 : 0.72;
-        for (const side of [-1, 1]) {
-          const horn = new THREE.Group();
-          horn.position.set(side * 0.068, 0.172, 0.018);
-          horn.rotation.z = -side * 0.34;
-          horn.rotation.x = 0.22;
-          horn.scale.setScalar(hScale);
-          const lower = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 8), hornBaseMat);
-          lower.position.y = 0.048;
-          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.085, 8), hornTipMat);
-          tip.position.set(-side * 0.014, 0.118, 0.022);
-          tip.rotation.z = side * 0.38;
-          tip.rotation.x = 0.25;
-          horn.add(lower, tip);
-          horns.add(horn);
+      if (clampedLv >= 7) {
+        // Subtle glowing crimson eyes for Büyük Patron
+        const eyeGroup = new THREE.Group();
+        const eyeMat = new THREE.MeshBasicMaterial({ color: '#ff2438' });
+        for (const ex of [-0.036, 0.036]) {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
+          eye.position.set(ex, 0.1, 0.105);
+          eyeGroup.add(eye);
         }
+        this.bossHornsGroup = eyeGroup;
+        this.modelAnchor.add(eyeGroup);
+        this.syncAccessoryToBones();
       }
-      this.bossHornsGroup = horns;
-      this.modelAnchor.add(horns);
-      this.syncAccessoryToBones();
     }
   }
 

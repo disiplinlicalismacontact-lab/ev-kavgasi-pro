@@ -8,7 +8,7 @@ import { NetPropState, ObstacleBox, PropInspectInfo, PropKind, PropSpec } from '
 export const PROP_SPECS: Record<PropKind, PropSpec> = {
   terlik: {
     kind: 'terlik',
-    name: 'Anne Terliği',
+    name: 'Dosya Klasörü',
     weightLabel: 'Hafif',
     maxHp: 25,
     requiredStrength: 1,
@@ -23,7 +23,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   mug: {
     kind: 'mug',
-    name: 'Porselen Fincan',
+    name: 'Kahve Kupası',
     weightLabel: 'Hafif',
     maxHp: 15,
     requiredStrength: 1,
@@ -39,9 +39,9 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   plate: {
     kind: 'plate',
-    name: 'Porselen Tabak',
+    name: 'Klavye',
     weightLabel: 'Hafif',
-    maxHp: 12,
+    maxHp: 16,
     requiredStrength: 1,
     damage: 17,
     knockback: 4.2,
@@ -54,7 +54,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   pillow: {
     kind: 'pillow',
-    name: 'Koltuk Yastığı',
+    name: 'Koltuk Minderi',
     weightLabel: 'Hafif',
     maxHp: 40,
     requiredStrength: 1,
@@ -69,7 +69,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   book: {
     kind: 'book',
-    name: 'Kalın Kitap',
+    name: 'Kalın Klasör',
     weightLabel: 'Hafif',
     maxHp: 35,
     requiredStrength: 1,
@@ -84,7 +84,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   bottle: {
     kind: 'bottle',
-    name: 'Çiçekli Cam Vazo',
+    name: 'Cam Vazo',
     weightLabel: 'Hafif',
     maxHp: 16,
     requiredStrength: 1,
@@ -100,7 +100,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   plant: {
     kind: 'plant',
-    name: 'Salon Saksısı',
+    name: 'Ofis Saksısı',
     weightLabel: 'Orta',
     maxHp: 30,
     requiredStrength: 2,
@@ -116,7 +116,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   lamp: {
     kind: 'lamp',
-    name: 'Abajur Lamba',
+    name: 'Masa Lambası',
     weightLabel: 'Orta',
     maxHp: 45,
     requiredStrength: 2,
@@ -132,7 +132,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   pan: {
     kind: 'pan',
-    name: 'Ağır Tava',
+    name: 'Laptop',
     weightLabel: 'Orta',
     maxHp: 75,
     requiredStrength: 2,
@@ -147,7 +147,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   chair: {
     kind: 'chair',
-    name: 'Ahşap Sandalye',
+    name: 'Ofis Koltuğu',
     weightLabel: 'Ağır',
     maxHp: 50,
     requiredStrength: 2,
@@ -163,7 +163,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   boombox: {
     kind: 'boombox',
-    name: 'Müzik Seti',
+    name: 'Yazıcı',
     weightLabel: 'Ağır',
     maxHp: 55,
     requiredStrength: 3,
@@ -178,7 +178,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   tv: {
     kind: 'tv',
-    name: 'Büyük Televizyon',
+    name: 'Sunum Monitörü',
     weightLabel: 'Çok Ağır',
     maxHp: 80,
     requiredStrength: 3,
@@ -193,7 +193,7 @@ export const PROP_SPECS: Record<PropKind, PropSpec> = {
   },
   shelf: {
     kind: 'shelf',
-    name: 'Ağır Raf / Şkaf',
+    name: 'Arşiv Dolabı',
     weightLabel: 'Çok Ağır',
     maxHp: 110,
     requiredStrength: 4,
@@ -277,17 +277,23 @@ export function buildPropVisual(
 
   switch (kind) {
     case 'terlik': {
-      const sole = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.05, 0.34),
-        new THREE.MeshStandardMaterial({ color: '#ff2a6d', roughness: 0.6 })
+      // Office folder
+      const cover = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.05, 0.36),
+        new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.55 })
       );
-      sole.position.y = 0.03;
-      const strap = new THREE.Mesh(
-        new THREE.BoxGeometry(0.17, 0.05, 0.12),
-        new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 })
+      cover.position.y = 0.025;
+      const paper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.032, 0.33),
+        new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.75 })
       );
-      strap.position.set(0, 0.07, 0.04);
-      g.add(sole, strap);
+      paper.position.set(0.01, 0.03, 0);
+      const tab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.02, 0.07),
+        new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.4 })
+      );
+      tab.position.set(-0.06, 0.052, -0.14);
+      g.add(cover, paper, tab);
       break;
     }
     case 'mug': {
@@ -300,12 +306,18 @@ export function buildPropVisual(
       break;
     }
     case 'plate': {
-      const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.16, 0.04, 18),
-        new THREE.MeshStandardMaterial({ color: '#f8f9fa', roughness: 0.15 })
+      // Slim office keyboard
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.026, 0.18),
+        new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.4, metalness: 0.2 })
       );
-      plate.position.y = 0.02;
-      g.add(plate);
+      base.position.y = 0.014;
+      const keys = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.016, 0.14),
+        new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.55 })
+      );
+      keys.position.y = 0.03;
+      g.add(base, keys);
       break;
     }
     case 'pillow': {
@@ -350,17 +362,20 @@ export function buildPropVisual(
       break;
     }
     case 'pan': {
-      const pan = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.22, 0.06, 16),
-        new THREE.MeshStandardMaterial({ color: '#212529', metalness: 0.8, roughness: 0.28 })
+      // Open silver office laptop
+      const silver = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.72, roughness: 0.26 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), silver);
+      base.position.y = 0.015;
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.022), silver);
+      lid.position.set(0, 0.15, -0.145);
+      lid.rotation.x = -0.18;
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.38, 0.24),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8' })
       );
-      pan.position.y = 0.04;
-      const handle = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.04, 0.3),
-        new THREE.MeshStandardMaterial({ color: '#495057', roughness: 0.5 })
-      );
-      handle.position.set(0, 0.05, 0.3);
-      g.add(pan, handle);
+      screen.position.set(0, 0.15, -0.132);
+      screen.rotation.x = -0.18;
+      g.add(base, lid, screen);
       break;
     }
     case 'boombox': {

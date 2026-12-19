@@ -19,23 +19,23 @@ interface IntroSceneDef {
 const SCENES: IntroSceneDef[] = [
   {
     endSec: 3.4,
-    subtitle: '👋 HOŞ GELDİN! Karakterini giydir, tarzını seç ve evdeki büyük kavgaya katıl!',
-    speech: 'Hoş geldin! Ev Kavgası Pro üç deye hazır mısın? Karakterini giydir ve kavgaya katıl.'
+    subtitle: '3 yıldır aynı maaş... Ama patron yeni araba aldı! ZAM KAVGASI 3D başlıyor!',
+    speech: 'Üç yıldır aynı maaş. Ama patron yeni araba aldı. Zam Kavgası üç de başlıyor.'
   },
   {
     endSec: 6.8,
-    subtitle: '🪑 Odadaki sandalyeyi, lambayı, televizyonu kap! Her eşyanın kendi canı ve ağırlığı var.',
-    speech: 'Odadaki eşyaları kapıp fırlat. Her eşyanın kendi canı ve kaldırma seviyesi var.'
+    subtitle: 'Klasör, kupa, laptop ve ofis koltuğunu kap! Her eşyanın canı ve ağırlığı var.',
+    speech: 'Masadaki klasörü, kupayı, laptopu ve ofis koltuğunu kapıp patronuna fırlat.'
   },
   {
     endSec: 10.2,
-    subtitle: '🛡️ Call of Duty tarzı zırhını koru! 4 kamera açısı ve seni öğrenen 7 rakip bekliyor.',
-    speech: 'Zırhını koru, dört farklı kamerayla savaş. Yedi odada seni öğrenen rakipler bekliyor.'
+    subtitle: '7 kat, 7 yönetici! İspiyoncu Meslektaştan Büyük Patrona kadar savaş.',
+    speech: 'Yedi kat, yedi yönetici. İspiyoncu meslektaştan Büyük Patrona kadar yüksel.'
   },
   {
-    endSec: 13.4,
-    subtitle: '🚪 Odayı kazan, yeşil kapıyı aç ve beyaz ışıkla yeni odaya ışınlan!',
-    speech: 'Odayı kazan, kapıyı aç ve bir sonraki odaya ışınlan. İyi oyunlar!'
+    endSec: 13.2,
+    subtitle: 'Katı kazan, +zırhını al ve yanan kapıdan üst kata ışınlan!',
+    speech: 'Katı kazan, zırhını al ve kapıdan üst kata geç. Şirket artık senin!'
   }
 ];
 
@@ -150,32 +150,32 @@ export class IntroDirector {
     let whiteAlpha = 0;
 
     if (sceneIdx === 0) {
-      // Orbit around hero greeting
-      const ang = -0.6 + localT * 1.25;
-      camPos = new THREE.Vector3(-2.6 + Math.sin(ang) * 2.5, 1.55 + localT * 0.2, 1.5 + Math.cos(ang) * 2.4);
+      const ang = -0.55 + localT * 1.1;
+      camPos = new THREE.Vector3(
+        THREE.MathUtils.clamp(-2.6 + Math.sin(ang) * 2.4, -6.8, 6.8),
+        1.55 + localT * 0.18,
+        THREE.MathUtils.clamp(1.5 + Math.cos(ang) * 2.2, -4.8, 4.8)
+      );
       camLook = new THREE.Vector3(-2.6, 1.25, 1.5);
     } else if (sceneIdx === 1) {
-      // Sweep over room props (coffee table, chair, TV)
       camPos = new THREE.Vector3(
-        THREE.MathUtils.lerp(-4.2, 4.5, localT),
-        THREE.MathUtils.lerp(2.4, 1.85, localT),
+        THREE.MathUtils.lerp(-4.2, 4.2, localT),
+        THREE.MathUtils.lerp(2.2, 1.8, localT),
         THREE.MathUtils.lerp(3.8, 2.2, localT)
       );
       camLook = new THREE.Vector3(THREE.MathUtils.lerp(-0.5, 2.5, localT), 0.75, 0.2);
     } else if (sceneIdx === 2) {
-      // Dramatic face-off corner shot
       camPos = new THREE.Vector3(
-        THREE.MathUtils.lerp(-6.2, 0.0, localT),
-        THREE.MathUtils.lerp(3.3, 2.4, localT),
-        THREE.MathUtils.lerp(4.4, 4.6, localT)
+        THREE.MathUtils.lerp(-6.0, 0.0, localT),
+        THREE.MathUtils.lerp(2.85, 2.2, localT),
+        THREE.MathUtils.lerp(4.2, 4.4, localT)
       );
       camLook = new THREE.Vector3(0, 1.15, -0.4);
     } else {
-      // Push smoothly into glowing Exit Door + white bloom finale
       camPos = new THREE.Vector3(
         THREE.MathUtils.lerp(2.2, 4.2, localT),
-        1.55,
-        THREE.MathUtils.lerp(-1.2, -4.6, localT)
+        1.5,
+        THREE.MathUtils.lerp(-1.2, -4.5, localT)
       );
       camLook = new THREE.Vector3(4.2, 1.35, -5.5);
       if (localT > 0.65) {

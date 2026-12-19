@@ -10,12 +10,6 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Russo+One&subset=latin-ext&display=swap"
-      rel="stylesheet"
-    />
     <title>ZAM KAVGASI 3D</title>
   </head>
   <body>
@@ -32,7 +26,7 @@
       <!-- Loading Screen -->
       <div id="loading-screen" class="loading-screen">
         <div class="loading-box">
-          <div class="brand-tag">GERÇEK 3D MODELLER YÜKLENİYOR</div>
+          <div class="brand-tag">7 KAT • 7 YÖNETİCİ • 3D OFİS</div>
           <h2>ZAM KAVGASI <span>3D</span></h2>
           <div class="load-track">
             <div id="load-fill" class="load-fill"></div>
@@ -41,14 +35,28 @@
         </div>
       </div>
 
+      <!-- Opening Splash Screen -->
+      <div id="splash-screen" class="splash-screen hidden">
+        <div class="splash-slash"></div>
+        <div class="splash-inner">
+          <div class="splash-story">
+            <span>3 yıldır aynı maaş...</span>
+            <span>Patron yeni araba aldı...</span>
+            <strong>7 kat, 7 yönetici — hakkını söke söke al!</strong>
+          </div>
+          <h1 class="splash-title">ZAM KAVGASI <span>3D</span></h1>
+          <button id="btn-splash-start" class="splash-cta" type="button">DOKUN VE BAŞLA</button>
+        </div>
+      </div>
+
       <!-- Cinema Intro Greeting & Explainer Video Overlay -->
       <div id="intro-overlay" class="intro-overlay hidden">
         <div class="cinema-bar top">
-          <div class="cinema-title">🎬 EV KAVGASI PRO 3D — TANITIM FİLMİ</div>
+          <div class="cinema-title">🎬 ZAM KAVGASI 3D — TANITIM</div>
           <div class="cinema-controls">
-            <button id="btn-intro-voice" class="cinema-btn" type="button">🔊 Sesli Anlatım</button>
+            <button id="btn-intro-voice" class="cinema-btn" type="button">🔊 Sesli</button>
             <button id="btn-intro-pause" class="cinema-btn" type="button">⏸ Duraklat</button>
-            <button id="btn-intro-skip" class="cinema-btn skip" type="button">⏭ Videoyu Geç</button>
+            <button id="btn-intro-skip" class="cinema-btn skip" type="button">⏭ Geç</button>
           </div>
         </div>
         <div class="cinema-bar bottom">
@@ -59,22 +67,25 @@
         </div>
       </div>
 
-      <!-- Top-Right Mini Profile Box (visible in menu) -->
-      <button id="profile-mini-box" class="profile-mini-box hidden" type="button">
-        <div id="mini-avatar" class="mini-avatar">👨</div>
-        <div class="mini-info">
-          <strong id="mini-name">Kavgacı</strong>
-          <small id="mini-meta">Oda 1/7 • Güç Lv.1</small>
-        </div>
-        <div class="kizil-pill">🔴 <span id="mini-kizil">18</span></div>
-      </button>
+      <!-- Top-Right Mini Profile Cluster (visible in menu) -->
+      <div id="profile-cluster" class="profile-cluster hidden">
+        <button id="btn-mini-shop" class="mini-shop-btn" type="button">🛒 MAĞAZA</button>
+        <button id="profile-mini-box" class="profile-mini-box" type="button">
+          <div id="mini-avatar" class="mini-avatar">👨</div>
+          <div class="mini-info">
+            <strong id="mini-name">Çalışan</strong>
+            <small id="mini-meta">Kat 1/7 • Güç Lv.1</small>
+          </div>
+          <div class="gold-pill">🪙 <span id="mini-gold">45</span></div>
+        </button>
+      </div>
 
-      <!-- Battle HUD -->
+      <!-- Battle HUD (above touch layer!) -->
       <div id="hud" class="hidden">
         <div class="hud-top">
           <div class="fighter-hud p1">
             <div class="f-row">
-              <span id="hud-p1-name" class="f-name">Kavgacı</span>
+              <span id="hud-p1-name" class="f-name">Çalışan</span>
               <span id="hud-str" class="str-chip">Güç Lv.1</span>
             </div>
             <div class="bar-wrap armor">
@@ -83,15 +94,15 @@
             </div>
             <div class="bar-wrap hp">
               <div id="p1-hp-fill" class="bar-fill hp"></div>
-              <span id="p1-hp-text" class="bar-txt">CAN 100</span>
+              <span id="p1-hp-text" class="bar-txt dark">CAN 100</span>
             </div>
           </div>
 
           <div class="hud-center">
-            <div id="hud-room-badge" class="room-badge">ODA 1/7 • BAŞLANGIÇ</div>
+            <div id="hud-room-badge" class="room-badge">KAT 1/7 • AÇIK OFİS</div>
             <div class="hud-btn-row">
-              <button id="btn-cam-cycle" class="hud-pill" type="button">📷 Omuz</button>
-              <button id="btn-medkit-hud" class="hud-pill heal" type="button">💊 Kit (<span id="hud-med-cnt">0</span>)</button>
+              <button id="btn-cam-cycle" class="hud-pill" type="button">📷 Arena</button>
+              <button id="btn-medkit-hud" class="hud-pill heal" type="button">💊 <span id="hud-med-cnt">0</span></button>
               <button id="btn-mute-hud" class="hud-pill" type="button">🔊</button>
               <button id="btn-leave-hud" class="hud-pill danger" type="button">✕</button>
             </div>
@@ -100,7 +111,7 @@
           <div class="fighter-hud p2">
             <div class="f-row">
               <span id="hud-ping" class="ping-chip hidden">0 ms</span>
-              <span id="hud-p2-name" class="f-name">Başlangıç Rakip</span>
+              <span id="hud-p2-name" class="f-name">İspiyoncu Meslektaş</span>
             </div>
             <div class="bar-wrap armor">
               <div id="p2-armor-fill" class="bar-fill armor"></div>
@@ -108,25 +119,25 @@
             </div>
             <div class="bar-wrap hp">
               <div id="p2-hp-fill" class="bar-fill hp"></div>
-              <span id="p2-hp-text" class="bar-txt">CAN 90</span>
+              <span id="p2-hp-text" class="bar-txt dark">CAN 90</span>
             </div>
           </div>
         </div>
 
-        <div class="crosshair">+</div>
+        <div id="crosshair" class="crosshair hidden">+</div>
         <div id="inspect-box" class="inspect-box hidden">
-          <strong id="inspect-name">Ahşap Sandalye</strong>
-          <div id="inspect-meta" class="inspect-meta">Can: 50/50 • Hasar: 36 • Güç Lv.2</div>
+          <strong id="inspect-name">Ofis Koltuğu</strong>
+          <div id="inspect-meta" class="inspect-meta">Can: 50/50 • Hasar: 36</div>
         </div>
 
         <div id="held-strip" class="held-strip hidden">
           <span id="held-title">Kahve Kupası</span>
-          <small id="held-hp">Eşya Canı: 15/15 • 15 Hasar</small>
+          <small id="held-hp">Can: 15/15 • 15 Hasar</small>
           <div class="charge-track"><div id="charge-fill" class="charge-fill"></div></div>
         </div>
 
         <div id="door-callout" class="door-callout hidden">
-          🚪 KAPI AÇILDI! Yeşil ışıklı kapıya yürü ve içeri geç!
+          🚪 KAPI YANDI! Üst kata çıkmak için kapıdan geç!
         </div>
 
         <div id="center-banner" class="center-banner hidden">
@@ -134,86 +145,85 @@
           <div id="banner-title" class="banner-title"></div>
           <div id="banner-sub" class="banner-sub"></div>
         </div>
-
-        <div class="desktop-hint">
-          <span><b>WASD</b> Hareket</span>
-          <span><b>Sağ Sürükle</b> Bakış</span>
-          <span><b>Sol Tık / E</b> Al &amp; Fırlat</span>
-          <span><b>F</b> Tekme</span>
-          <span><b>C</b> 4 Kamera</span>
-          <span><b>H</b> Kit</span>
-          <span><b>T</b> Laf At</span>
-          <span><b>Shift</b> Kaçın</span>
-        </div>
       </div>
 
-      <!-- Mobile / Android Touch Controls -->
+      <!-- Mobile / Android Touch Controls (each widget positioned as screen %!) -->
       <div id="touch-layer" class="touch-layer hidden">
-        <div id="joy-zone" class="joy-zone">
+        <div id="joy-zone" class="touch-widget joy-zone" data-widget="joy-zone">
           <div class="joy-base"><div id="joy-knob" class="joy-knob"></div></div>
+          <span class="joy-lbl">YÜRÜ</span>
         </div>
-        <div class="touch-right">
-          <button id="t-jump" class="t-btn t-sm t-jump" type="button">ZIPLA</button>
-          <button id="t-dash" class="t-btn t-sm t-dash" type="button">KAÇIN</button>
-          <button id="t-heal" class="t-btn t-sm t-heal" type="button">KİT</button>
-          <button id="t-kick" class="t-btn t-med t-kick" type="button">TEKME</button>
-          <button id="t-grab" class="t-btn t-med t-grab" type="button">TUT</button>
-          <button id="t-throw" class="t-btn t-big t-throw" type="button">FIRLAT</button>
+
+        <div id="aim-joy-zone" class="touch-widget joy-zone aim" data-widget="aim-joy-zone">
+          <div class="joy-base aim"><div id="aim-joy-knob" class="joy-knob aim"></div></div>
+          <span class="joy-lbl aim">NİŞAN / BAKIŞ</span>
         </div>
+
+        <button id="t-jump" class="touch-widget t-btn t-sm t-jump" data-widget="t-jump" type="button">ZIPLA</button>
+        <button id="t-dash" class="touch-widget t-btn t-sm t-dash" data-widget="t-dash" type="button">KAÇIN</button>
+        <button id="t-heal" class="touch-widget t-btn t-sm t-heal" data-widget="t-heal" type="button">KİT</button>
+        <button id="t-kick" class="touch-widget t-btn t-med t-kick" data-widget="t-kick" type="button">TEKME</button>
+        <button id="t-grab" class="touch-widget t-btn t-med t-grab" data-widget="t-grab" type="button">TUT</button>
+        <button id="t-throw" class="touch-widget t-btn t-big t-throw" data-widget="t-throw" type="button">FIRLAT</button>
       </div>
 
-      <!-- Side-Split Lobby Overlay (Live 3D Character on Left, Menu on Right) -->
+      <!-- Floating Layout Edit Mode Bar -->
+      <div id="layout-edit-bar" class="layout-edit-bar hidden">
+        <span>🖐 Butonları ve joystick'leri sürükleyip yerleştir</span>
+        <button id="btn-save-layout" class="cta-btn alt mini" type="button">✓ KAYDET</button>
+      </div>
+
+      <!-- Side-Split Lobby Overlay -->
       <div id="menu-overlay" class="lobby-overlay hidden">
-        <!-- Left Interactive 3D Character Stage -->
         <div id="showcase-stage" class="showcase-stage">
-          <div class="stage-hint">🔄 Karakteri döndürmek için sürükle</div>
+          <div class="stage-hint">🔄 Döndürmek için sürükle</div>
           <div class="pose-bar">
             <button class="pose-btn active" data-pose="idle" type="button">🧍 Normal</button>
             <button class="pose-btn" data-pose="wave" type="button">👋 Selam</button>
             <button class="pose-btn" data-pose="combat" type="button">🥊 Duruş</button>
             <button class="pose-btn" data-pose="run" type="button">🏃 Koşu</button>
-            <button id="btn-replay-intro" class="pose-btn video" type="button">🎬 Tanıtım Videosu</button>
+            <button id="btn-replay-intro" class="pose-btn video" type="button">🎬 Tanıtım</button>
           </div>
         </div>
 
-        <!-- Right Menu Card -->
         <div class="menu-card">
           <div class="menu-head">
-            <span class="brand-tag">7 ODALI BOSS • 4 KAMERA • WI-FI 1v1</span>
+            <span class="brand-tag">7 KATLI ZAM YOLU • WI-FI 1v1</span>
             <h1>ZAM KAVGASI <span>3D</span></h1>
           </div>
 
           <div class="role-row">
             <button id="role-male" class="role-btn active" type="button">👨 Erkek</button>
             <button id="role-female" class="role-btn" type="button">👩 Kadın</button>
-            <button id="btn-open-shop" class="shop-open-btn" type="button">🛒 SÜRELİ MAĞAZA</button>
+            <button id="btn-open-shop" class="shop-open-btn" type="button">🛒 MAĞAZA &amp; GELİŞİM</button>
           </div>
 
           <div class="mode-tabs three">
-            <button id="tab-tower" class="tab-btn active" type="button">7 ODALI KULE</button>
-            <button id="tab-wardrobe" class="tab-btn" type="button">GİYDİR &amp; GELİŞTİR</button>
-            <button id="tab-online" class="tab-btn" type="button">WI-FI / 1v1</button>
+            <button id="tab-tower" class="tab-btn active" type="button">7 KAT</button>
+            <button id="tab-wardrobe" class="tab-btn" type="button">GİYDİR</button>
+            <button id="tab-online" class="tab-btn" type="button">ONLINE 1v1</button>
           </div>
 
-          <!-- Panel 1: 7-Room Boss Tower -->
+          <!-- Panel 1: 7-Floor Zam Kavgası -->
           <div id="panel-tower" class="panel">
             <div id="room-cards" class="room-cards"></div>
-            <div class="tower-start-row">
-              <button id="btn-start-room1" class="cta-btn" type="button">1. ODADAN BAŞLA</button>
-              <button id="btn-continue-best" class="cta-btn alt" type="button">EN İYİ ODADAN DEVAM ET</button>
+            <div class="tower-start-row three">
+              <button id="btn-start-room1" class="cta-btn" type="button">1. KATTAN BAŞLA</button>
+              <button id="btn-continue-best" class="cta-btn alt" type="button">DEVAM ET</button>
+              <button id="btn-quick-match" class="cta-btn quick" type="button">⚡ HIZLI MAÇ</button>
             </div>
           </div>
 
-          <!-- Panel 2: Character Wardrobe & Permanent Upgrades -->
+          <!-- Panel 2: Wardrobe -->
           <div id="panel-wardrobe" class="panel hidden">
             <div class="wardrobe-section">
-              <label>Kıyafet &amp; Doku Stili</label>
+              <label>Takım / Kıyafet Stili</label>
               <div class="chip-grid" id="outfit-chips">
                 <button class="w-chip" data-outfit="classic" type="button">Klasik</button>
-                <button class="w-chip" data-outfit="street" type="button">Sokak Mavisi</button>
-                <button class="w-chip" data-outfit="royal" type="button">Altın Kraliyet</button>
-                <button class="w-chip" data-outfit="cyber" type="button">Neon Siber</button>
-                <button class="w-chip" data-outfit="crimson" type="button">Kızıl Öfke</button>
+                <button class="w-chip" data-outfit="street" type="button">Mavi Ofis</button>
+                <button class="w-chip" data-outfit="royal" type="button">Altın Yönetici</button>
+                <button class="w-chip" data-outfit="cyber" type="button">Modern Gri</button>
+                <button class="w-chip" data-outfit="crimson" type="button">Kızıl Patron</button>
               </div>
             </div>
 
@@ -229,32 +239,26 @@
             </div>
 
             <div class="wardrobe-section">
-              <label>Hava / Aura Halkası</label>
+              <label>Aura Halkası</label>
               <div class="chip-grid four" id="aura-chips">
                 <button class="w-chip" data-aura="none" type="button">Kapalı</button>
-                <button class="w-chip" data-aura="cyan" type="button">💠 Turkuaz</button>
+                <button class="w-chip" data-aura="cyan" type="button">💠 Mavi</button>
                 <button class="w-chip" data-aura="gold" type="button">✨ Altın</button>
-                <button class="w-chip" data-aura="fire" type="button">🔥 Ateş</button>
+                <button class="w-chip" data-aura="fire" type="button">🔥 Kızıl</button>
               </div>
-            </div>
-
-            <div class="wardrobe-section">
-              <label>Kalıcı Karakter Geliştirme (Kızıl ile)</label>
-              <div id="upgrade-list" class="upgrade-list"></div>
-              <div id="upgrade-feedback" class="online-status"></div>
             </div>
           </div>
 
-          <!-- Panel 3: Wi-Fi LAN & Online 1v1 -->
+          <!-- Panel 3: Online 1v1 -->
           <div id="panel-online" class="panel hidden">
             <div class="online-inputs">
-              <input id="net-name" type="text" maxlength="14" placeholder="Oyuncu Adın" />
+              <input id="net-name" type="text" maxlength="14" placeholder="Çalışan Adın" />
               <input id="net-url" type="text" placeholder="ws://192.168.0.194:3002" />
             </div>
             <div id="lobby-actions" class="lobby-actions">
               <div class="lan-bar">
-                <button id="btn-scan-lan" class="scan-btn" type="button">📡 Aynı Wi-Fi Odalarını Tara</button>
-                <button id="btn-create-room" class="cta-btn alt" type="button">ODA KUR (KOD AL)</button>
+                <button id="btn-scan-lan" class="scan-btn" type="button">📡 Wi-Fi Odaları Tara</button>
+                <button id="btn-create-room" class="cta-btn alt" type="button">ODA KUR</button>
               </div>
               <div id="lan-rooms-list" class="lan-rooms-list"></div>
               <div class="join-row">
@@ -263,38 +267,131 @@
               </div>
             </div>
             <div id="waiting-box" class="waiting-box hidden">
-              <div>ODA KODUN: <strong id="waiting-code" class="big-code">----</strong></div>
-              <small>Aynı Wi-Fi'deki arkadaşın tarayarak veya kodu girerek katılabilir.</small>
-              <button id="btn-cancel-room" class="ghost-btn" type="button">İptal Et</button>
+              <div>ODA KODU: <strong id="waiting-code" class="big-code">----</strong></div>
+              <small>Aynı Wi-Fi'deki arkadaşın kodu girerek katılabilir. Online maçta mağaza bonusları kapalıdır.</small>
+              <button id="btn-cancel-room" class="ghost-btn" type="button">İptal</button>
             </div>
             <div id="online-status" class="online-status"></div>
           </div>
 
           <div class="footer-bar">
-            <button id="btn-thermal" class="foot-btn active" type="button">❄️ Isınma Koruma: Serin (40 FPS)</button>
-            <button id="btn-touch-opt" class="foot-btn" type="button">🎮 Dokunmatik: Oto</button>
+            <button id="btn-open-gfx" class="foot-btn active" type="button">⚙️ Grafik Ayarları</button>
+            <button id="btn-open-touch-cfg" class="foot-btn hidden" type="button">🎮 Kontrol Ayarları</button>
             <button id="btn-mute-menu" class="foot-btn active" type="button">🔊 Ses: Açık</button>
           </div>
         </div>
       </div>
 
-      <!-- Timed Rental Shop Modal -->
+      <!-- Shop Modal (Permanent Upgrades + Timed Rentals) -->
       <div id="shop-modal" class="overlay hidden">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>🛒 SÜRELİ MAĞAZA (1 / 3 / 7 / 30 GÜN)</h2>
-            <div class="kizil-pill">🔴 <span id="shop-kizil">18</span> Kızıl</div>
+            <h2>🛒 MAĞAZA &amp; GELİŞİM</h2>
+            <div class="gold-pill">🪙 <span id="shop-gold">45</span> Altın</div>
             <button id="btn-close-shop" class="close-x" type="button">✕</button>
           </div>
-          <p class="shop-note">Ana Can asla kendiliğinden dolmaz! Buradan geçici süreliğine can kiti, zırh, güç eldiveni veya silah kiralayabilirsin.</p>
-          <div class="dur-row" id="shop-durations">
-            <button class="dur-btn active" data-days="1" type="button">1 Gün</button>
-            <button class="dur-btn" data-days="3" type="button">3 Gün</button>
-            <button class="dur-btn" data-days="7" type="button">7 Gün</button>
-            <button class="dur-btn" data-days="30" type="button">30 Gün</button>
+          <p class="shop-note">Gelişim ve kiralık eşyalar sadece <strong>bota karşı</strong> çalışır, Online 1v1'de kapalıdır. Gerçek para yok.</p>
+
+          <div class="mode-tabs two">
+            <button id="shop-tab-perm" class="tab-btn active" type="button">KALICI GELİŞİM</button>
+            <button id="shop-tab-rent" class="tab-btn" type="button">KİRALIK EŞYALAR</button>
           </div>
-          <div id="shop-list" class="shop-list"></div>
+
+          <div id="shop-panel-perm">
+            <div id="upgrade-list" class="upgrade-list"></div>
+          </div>
+
+          <div id="shop-panel-rent" class="hidden">
+            <div class="dur-row" id="shop-durations">
+              <button class="dur-btn active" data-days="1" type="button">1 Gün (40)</button>
+              <button class="dur-btn" data-days="3" type="button">3 Gün (100)</button>
+              <button class="dur-btn" data-days="7" type="button">7 Gün (200)</button>
+              <button class="dur-btn" data-days="30" type="button">30 Gün (650)</button>
+            </div>
+            <div id="shop-list" class="shop-list"></div>
+          </div>
           <div id="shop-feedback" class="shop-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Graphics Settings Modal -->
+      <div id="gfx-modal" class="overlay hidden">
+        <div class="modal-card small">
+          <div class="modal-head">
+            <h2>⚙️ GRAFİK &amp; PERFORMANS</h2>
+            <button id="btn-close-gfx" class="close-x" type="button">✕</button>
+          </div>
+
+          <div class="cfg-group">
+            <label>Kalite Ön Ayarı</label>
+            <div class="chip-grid four" id="gfx-preset-btns">
+              <button class="w-chip" data-preset="low" type="button">Düşük</button>
+              <button class="w-chip" data-preset="medium" type="button">Orta</button>
+              <button class="w-chip" data-preset="high" type="button">Yüksek</button>
+              <button class="w-chip" data-preset="ultra" type="button">Ultra</button>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label>Gölge Kalitesi</label>
+            <div class="chip-grid three" id="gfx-shadow-btns">
+              <button class="w-chip" data-shadow="off" type="button">Kapalı</button>
+              <button class="w-chip" data-shadow="low" type="button">Düşük</button>
+              <button class="w-chip" data-shadow="high" type="button">Yüksek</button>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label>FPS Sınırı</label>
+            <div class="chip-grid three" id="gfx-fps-btns">
+              <button class="w-chip" data-fps="30" type="button">30 FPS</button>
+              <button class="w-chip" data-fps="45" type="button">45 FPS</button>
+              <button class="w-chip" data-fps="60" type="button">60 FPS</button>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label>Çözünürlük Ölçeği: <strong id="gfx-res-val">100%</strong></label>
+            <input id="gfx-res-slider" class="cfg-slider" type="range" min="50" max="200" step="5" value="100" />
+          </div>
+
+          <button id="btn-gfx-auto" class="cta-btn alt" type="button">⚡ OTOMATİK (2 sn Test)</button>
+          <div id="gfx-status" class="shop-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Phone-Only Touch Control Settings Modal -->
+      <div id="touch-settings-modal" class="overlay hidden">
+        <div class="modal-card small">
+          <div class="modal-head">
+            <h2>🎮 KONTROL AYARLARI</h2>
+            <button id="btn-close-touch-cfg" class="close-x" type="button">✕</button>
+          </div>
+
+          <div class="cfg-group">
+            <label>Düzen Ön Ayarı</label>
+            <div class="chip-grid four" id="touch-preset-btns">
+              <button class="w-chip" data-tp="classic" type="button">Klasik</button>
+              <button class="w-chip" data-tp="finger2" type="button">2 Parmak</button>
+              <button class="w-chip" data-tp="finger3" type="button">3 Parmak</button>
+              <button class="w-chip" data-tp="finger4" type="button">4 Parmak</button>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label>Buton Boyutu: <strong id="tcfg-scale-val">100%</strong></label>
+            <input id="tcfg-scale-slider" class="cfg-slider" type="range" min="70" max="140" step="5" value="100" />
+          </div>
+
+          <div class="cfg-group">
+            <label>Bakış Hassasiyeti: <strong id="tcfg-sens-val">100%</strong></label>
+            <input id="tcfg-sens-slider" class="cfg-slider" type="range" min="40" max="250" step="10" value="100" />
+          </div>
+
+          <div class="end-btns">
+            <button id="btn-edit-layout" class="cta-btn alt" type="button">🖐 Yerleşimi Düzenle</button>
+            <button id="btn-reset-layout" class="ghost-btn" type="button">↺ Sıfırla</button>
+          </div>
         </div>
       </div>
 
@@ -302,37 +399,39 @@
       <div id="profile-modal" class="overlay hidden">
         <div class="modal-card small">
           <div class="modal-head">
-            <h2>👤 OYUNCU PROFİLİ</h2>
+            <h2>👤 ÇALIŞAN PROFİLİ</h2>
             <button id="btn-close-profile" class="close-x" type="button">✕</button>
           </div>
           <div class="prof-edit">
-            <label>Oyuncu Adı</label>
+            <label>Çalışan Adı</label>
             <input id="prof-name-input" type="text" maxlength="14" />
           </div>
           <div id="prof-stats" class="prof-stats"></div>
-          <h3>Aktif Süreli Eşyalar</h3>
+          <h3>Aktif Kiralık Eşyalar</h3>
           <div id="prof-rentals" class="prof-rentals"></div>
-          <button id="btn-save-prof" class="cta-btn" type="button">KAYDET VE KAPAT</button>
+          <button id="btn-save-prof" class="cta-btn" type="button">KAYDET</button>
         </div>
       </div>
 
-      <!-- Mortal Kombat-Style Match End & VS Scoreboard -->
+      <!-- Match End Flash + Slammed Title + Count-Up Scoreboard -->
+      <div id="end-flash" class="end-flash"></div>
       <div id="end-modal" class="overlay mk-end-overlay hidden">
+        <div class="mk-slash-band"></div>
         <div class="mk-end-panel">
-          <div id="mk-kicker" class="mk-kicker">ROUND SONUCU</div>
-          <h2 id="end-title" class="mk-slam-title">NAKAVT • ZAFER!</h2>
+          <div id="mk-kicker" class="mk-kicker">KAT SONUCU</div>
+          <h2 id="end-title" class="mk-slam-title">ZAFER</h2>
           <p id="end-sub" class="mk-sub"></p>
 
           <div class="mk-vs-banner">
             <div class="mk-fighter left">
               <span class="mk-tag">SEN</span>
-              <strong id="mk-p1-name">Kavgacı</strong>
+              <strong id="mk-p1-name">Çalışan</strong>
               <small id="mk-p1-hp">100 CAN • 50 ZIRH</small>
             </div>
             <div class="mk-vs-crest">VS</div>
             <div class="mk-fighter right">
               <span class="mk-tag">RAKİP</span>
-              <strong id="mk-p2-name">Boss</strong>
+              <strong id="mk-p2-name">Büyük Patron</strong>
               <small id="mk-p2-hp">0 CAN • 0 ZIRH</small>
             </div>
           </div>
@@ -354,8 +453,8 @@
               <span id="sb-props-broken" class="val right">0 Eşya</span>
             </div>
             <div class="mk-sb-row highlight">
-              <span class="lbl">BU MAÇTAN KAZANILAN KIZIL</span>
-              <span id="sb-kizil" class="val gold">+0 KIZIL</span>
+              <span class="lbl">KAZANILAN ALTIN</span>
+              <span id="sb-gold" class="val gold">+0 ALTIN</span>
             </div>
           </div>
 

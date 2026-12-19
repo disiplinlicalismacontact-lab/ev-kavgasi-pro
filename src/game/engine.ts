@@ -14,7 +14,10 @@ import { ApartmentRoom, buildApartmentRoom } from './rooms';
 import { ApartmentTextures, createApartmentTextures } from './textures';
 import {
   CameraMode,
+  FloorThemeKey,
+  FpsCap,
   GameMode,
+  GraphicsSettings,
   HudState,
   InputState,
   MatchPhase,
@@ -24,11 +27,20 @@ import {
   NetPlayerInput,
   PopupEvent,
   QualityPreset,
+  ShadowQuality,
   ShowcasePose,
   SpeechBubbleEvent
 } from './types';
 
-const CAMERA_CYCLE: CameraMode[] = ['shoulder', 'fps', 'side', 'corner'];
+const CAMERA_CYCLE: CameraMode[] = ['arena', 'third', 'first'];
+const GFX_STORAGE_KEY = 'zam_kavgasi_gfx_v1';
+
+export const PRESET_GFX_DEFAULTS: Record<QualityPreset, GraphicsSettings> = {
+  low: { preset: 'low', shadows: 'off', fpsCap: 30, resScale: 70 },
+  medium: { preset: 'medium', shadows: 'low', fpsCap: 30, resScale: 90 },
+  high: { preset: 'high', shadows: 'high', fpsCap: 45, resScale: 100 },
+  ultra: { preset: 'ultra', shadows: 'high', fpsCap: 60, resScale: 125 }
+};
 
 export interface EngineCallbacks {
   onHud: (hud: HudState) => void;
@@ -43,6 +55,7 @@ export class GameEngine {
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private sunLight: THREE.DirectionalLight;
+  private hemiLight: THREE.HemisphereLight;
   private roomLight: THREE.PointLight;
   private pmrem: THREE.PMREMGenerator;
   private envRT: THREE.WebGLRenderTarget;
@@ -51,6 +64,7 @@ export class GameEngine {
   private room: ApartmentRoom | null = null;
   private p1: HumanCharacter;
   private p2: HumanCharacter;
+  private aimArrow: THREE.Group;
   private propMgr: PropManager;
   private particles = new ParticleSystem();
   private ai = new AdaptiveAI();
@@ -58,13 +72,13 @@ export class GameEngine {
   private showcaseYaw = 0.28;
 
   public mode: GameMode = 'tower';
-  public quality: QualityPreset = 'cool';
-  public cameraMode: CameraMode = 'shoulder';
-  private phase: MatchPhase = 'menu';
+  public gfxSettings: GraphicsSettings;
+  public cameraMode: CameraMode = 'arena';
+  private phase: MatchPhase = 'splash';
 
   private currentRoomNum = 1;
-  private p1Name = 'Kavgacı';
-  private p2Name = 'Başlangıç Rakip';
+  private p1Name = 'Çalışan';
+  private p2Name = 'İspiyoncu Meslektaş';
   private aiBanner = '';
   private countdownTimer = 0;
   private bannerTimer = 0;
@@ -93,16 +107,22 @@ export class GameEngine {
     kizilEarned: 0
   };
 
-  // Thermal FPS cap
-  private targetFrameMs = 25; // ~40 FPS default for cool mobile
+  // Thermal FPS cap (frame skip in rAF) + 2s Ultra Auto Benchmark
+  private targetFrameMs = 1000 / 30;
   private lastRenderTime = performance.now();
   private lastUpdateTime = performance.now();
   private elapsed = 0;
   private rafId = 0;
+  private benchmarking = false;
+  private benchStartMs = 0;
+  private benchFrames = 0;
+  private benchCallback: ((fps: number, picked: GraphicsSettings) => void) | null = null;
 
-  // Camera smoothing
+  // Camera smoothing + scratch vectors for camera-relative movement
   private camPos = new THREE.Vector3(0, 2.5, 4.5);
   private camLook = new THREE.Vector3(0, 1.3, 0);
+  private tmpFwd = new THREE.Vector3(0, 0, -1);
+  private tmpRight = new THREE.Vector3(1, 0, 0);
 
   // Network sync
   private guestInput: NetPlayerInput = {
@@ -147,8 +167,8 @@ export class GameEngine {
 
     this.controls.bindCanvas(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 60);
-    this.scene.background = new THREE.Color('#0c0b0f');
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 90);
+    this.scene.background = new THREE.Color('#14171f');
 
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     const rEnv = new RoomEnvironment();
@@ -157,22 +177,22 @@ export class GameEngine {
     this.scene.environmentIntensity = 0.45;
     rEnv.dispose();
 
-    const hemi = new THREE.HemisphereLight('#fff6e5', '#2a2018', 0.42);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight('#f5efe6', '#2f2923', 0.55);
+    this.scene.add(this.hemiLight);
 
-    this.roomLight = new THREE.PointLight('#ffd9a0', 3.0, 18, 1.3);
-    this.roomLight.position.set(0, 3.35, 0);
+    this.roomLight = new THREE.PointLight('#ffe7be', 2.2, 18, 1.3);
+    this.roomLight.position.set(0, 3.0, 0);
     this.scene.add(this.roomLight);
 
-    this.sunLight = new THREE.DirectionalLight('#ffe6bd', 2.45);
-    this.sunLight.position.set(-5.8, 3.85, 2.2);
+    this.sunLight = new THREE.DirectionalLight('#fff0d4', 2.1);
+    this.sunLight.position.set(-5.8, 4.2, 2.6);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.camera.left = -8.5;
-    this.sunLight.shadow.camera.right = 8.5;
-    this.sunLight.shadow.camera.top = 7;
-    this.sunLight.shadow.camera.bottom = -7;
+    this.sunLight.shadow.camera.left = -9;
+    this.sunLight.shadow.camera.right = 9;
+    this.sunLight.shadow.camera.top = 7.5;
+    this.sunLight.shadow.camera.bottom = -7.5;
     this.sunLight.shadow.camera.near = 0.5;
-    this.sunLight.shadow.camera.far = 22;
+    this.sunLight.shadow.camera.far = 24;
     this.sunLight.shadow.bias = -0.0006;
     this.sunLight.shadow.normalBias = 0.03;
     this.scene.add(this.sunLight);
@@ -182,14 +202,33 @@ export class GameEngine {
     this.p2 = new HumanCharacter(2, this.models);
     this.scene.add(this.p1.root, this.p2.root);
 
+    // Golden 3D ground aim arrow shown in Arena broadcast mode
+    this.aimArrow = new THREE.Group();
+    const arrowMat = new THREE.MeshBasicMaterial({
+      color: '#fde047',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92
+    });
+    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.9), arrowMat);
+    shaft.rotation.x = -Math.PI / 2;
+    shaft.position.set(0, 0.055, 0.98);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 3), arrowMat);
+    tip.rotation.x = Math.PI / 2;
+    tip.position.set(0, 0.055, 1.56);
+    this.aimArrow.add(shaft, tip);
+    this.aimArrow.visible = false;
+    this.scene.add(this.aimArrow);
+
     this.propMgr = new PropManager(this.models, this.textures);
     this.scene.add(this.propMgr.group, this.particles.group);
 
-    // Default thermal-safe quality on mobile, ultra on desktop
+    // Load saved graphics settings (mobile-cool defaults on touch, high on desktop)
     const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    this.applyQuality(isMobile ? 'cool' : 'ultra');
+    this.gfxSettings = this.loadGraphicsSettings(isMobile);
+    this.applyGraphicsSettings(this.gfxSettings, false);
 
-    this.loadRoomScene(1);
+    this.loadRoomScene(1, 'normal');
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
 
@@ -212,26 +251,71 @@ export class GameEngine {
     this.loop();
   }
 
-  public applyQuality(q: QualityPreset): void {
-    this.quality = q;
-    const dpr = window.devicePixelRatio || 1;
-    if (q === 'cool') {
-      this.targetFrameMs = 1000 / 40;
-      this.renderer.setPixelRatio(Math.min(dpr, 1.15));
-      this.particles.setMaxParticles(65);
-      this.setShadowSize(1024);
-    } else if (q === 'balanced') {
-      this.targetFrameMs = 1000 / 50;
-      this.renderer.setPixelRatio(Math.min(dpr, 1.45));
-      this.particles.setMaxParticles(105);
-      this.setShadowSize(1024);
-    } else {
-      this.targetFrameMs = 1000 / 62;
-      this.renderer.setPixelRatio(Math.min(dpr, 2.0));
-      this.particles.setMaxParticles(160);
-      this.setShadowSize(2048);
+  private loadGraphicsSettings(isMobile: boolean): GraphicsSettings {
+    try {
+      const raw = localStorage.getItem(GFX_STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw) as Partial<GraphicsSettings>;
+        const preset: QualityPreset =
+          p.preset && ['low', 'medium', 'high', 'ultra'].includes(p.preset) ? p.preset : isMobile ? 'medium' : 'high';
+        const shadows: ShadowQuality =
+          p.shadows && ['off', 'low', 'high'].includes(p.shadows) ? p.shadows : PRESET_GFX_DEFAULTS[preset].shadows;
+        const fpsCap: FpsCap = p.fpsCap === 30 || p.fpsCap === 45 || p.fpsCap === 60 ? p.fpsCap : isMobile ? 30 : 60;
+        const resScale = THREE.MathUtils.clamp(Number(p.resScale || PRESET_GFX_DEFAULTS[preset].resScale), 50, 200);
+        return { preset, shadows, fpsCap, resScale };
+      }
+    } catch {
+      // ignore
     }
+    return isMobile
+      ? { ...PRESET_GFX_DEFAULTS.medium }
+      : { preset: 'high', shadows: 'high', fpsCap: 60, resScale: 100 };
+  }
+
+  public applyGraphicsSettings(settings: GraphicsSettings, persist = true): void {
+    this.gfxSettings = {
+      preset: settings.preset,
+      shadows: settings.shadows,
+      fpsCap: settings.fpsCap,
+      resScale: THREE.MathUtils.clamp(Math.round(settings.resScale), 50, 200)
+    };
+    this.targetFrameMs = 1000 / this.gfxSettings.fpsCap;
+
+    const shadowsOn = this.gfxSettings.shadows !== 'off';
+    this.renderer.shadowMap.enabled = shadowsOn;
+    this.sunLight.castShadow = shadowsOn;
+    if (shadowsOn) {
+      this.setShadowSize(this.gfxSettings.shadows === 'high' ? 2048 : 1024);
+    }
+
+    const maxParticles: Record<QualityPreset, number> = {
+      low: 40,
+      medium: 75,
+      high: 120,
+      ultra: 160
+    };
+    this.particles.setMaxParticles(maxParticles[this.gfxSettings.preset]);
+
+    const ratio = THREE.MathUtils.clamp(this.gfxSettings.resScale / 100, 0.5, 2.0);
+    this.renderer.setPixelRatio(ratio);
     this.handleResize();
+
+    if (persist) {
+      try {
+        localStorage.setItem(GFX_STORAGE_KEY, JSON.stringify(this.gfxSettings));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  public runAutoBenchmark(onDone: (fps: number, picked: GraphicsSettings) => void): void {
+    if (this.benchmarking) return;
+    this.benchmarking = true;
+    this.benchStartMs = performance.now();
+    this.benchFrames = 0;
+    this.benchCallback = onDone;
+    this.applyGraphicsSettings({ preset: 'ultra', shadows: 'high', fpsCap: 60, resScale: 125 }, false);
   }
 
   private setShadowSize(sz: number): void {
@@ -245,6 +329,7 @@ export class GameEngine {
   public cycleCamera(): CameraMode {
     const idx = CAMERA_CYCLE.indexOf(this.cameraMode);
     this.cameraMode = CAMERA_CYCLE[(idx + 1) % CAMERA_CYCLE.length];
+    this.controls.setCameraMode(this.cameraMode);
     return this.cameraMode;
   }
 
@@ -256,23 +341,53 @@ export class GameEngine {
     this.renderer.setSize(w, h);
   };
 
-  private loadRoomScene(roomNumber: number): void {
+  private applyRoomTheme(themeKey: FloorThemeKey): void {
+    if (!this.room) return;
+    const light = this.room.applyTheme(themeKey);
+    this.sunLight.color.set(light.sunColor);
+    this.sunLight.intensity = light.sunIntensity;
+    this.hemiLight.color.set(light.hemiSky);
+    this.hemiLight.groundColor.set(light.hemiGround);
+    this.hemiLight.intensity = light.hemiIntensity;
+    this.roomLight.color.set(light.roomLightColor);
+    this.roomLight.intensity = light.roomLightIntensity;
+  }
+
+  private loadRoomScene(roomNumber: number, themeKey: FloorThemeKey): void {
     if (this.room) {
       this.scene.remove(this.room.group);
       this.room.dispose();
     }
     this.room = buildApartmentRoom(roomNumber, this.textures, this.models);
     this.scene.add(this.room.group);
-    this.roomLight.color.set(roomNumber === 7 ? '#ff8b6a' : '#fff1d0');
-    this.roomLight.intensity = roomNumber === 7 ? 2.8 : 2.3;
+    this.applyRoomTheme(themeKey);
     this.propMgr.spawnRoomProps(this.room.spawns);
   }
 
-  public startTowerRun(startRoom = 1): void {
-    this.mode = 'tower';
+  public enterSplash(): void {
+    this.phase = 'splash';
+    this.controls.syncTouchVisibility(false);
+    this.aimArrow.visible = false;
+    this.applyRoomTheme('normal');
+    this.room?.setInteriorVisibility(true);
+    this.p1.setVisibleForFirstPerson(false);
+    this.p2.setVisibleForFirstPerson(false);
+    this.p1.setAppearance(this.saveMgr.data.gender, 1);
+    this.p1.applyCustomization(this.saveMgr.data.customization);
+    this.p1.resetPosition(-2.2, 1.3, 0.35);
+    this.p1.setShowcasePose('idle');
+    this.p2.setAppearance(this.saveMgr.data.gender === 'male' ? 'female' : 'male', 7);
+    this.p2.resetPosition(3.2, -2.0, -Math.PI * 0.72);
+    this.emitHud();
+  }
+
+  public startQuickMatch(): void {
+    this.mode = 'quick';
     this.saveMgr.pruneExpiredRentals();
-    this.currentRoomNum = Math.min(7, Math.max(1, startRoom));
-    this.p1Name = this.saveMgr.data.name || 'Kavgacı';
+    this.currentRoomNum = 1;
+    this.p1Name = this.saveMgr.data.name || 'Çalışan';
+    const quickPick = ROOM_TIERS[Math.random() < 0.5 ? 1 : 2];
+    this.p2Name = quickPick.enemyName;
     this.scoreboard = {
       p1Damage: 0,
       p2Damage: 0,
@@ -283,7 +398,55 @@ export class GameEngine {
       kizilEarned: 0
     };
 
-    // Initialize Player 1 stats (HP NEVER auto-regenerates across rooms!)
+    this.p1.maxHp = this.saveMgr.getPlayerBaseMaxHp();
+    this.p1.hp = this.p1.maxHp;
+    this.p1.maxArmor = this.saveMgr.getPlayerStartingMaxArmor();
+    this.p1.armor = this.p1.maxArmor;
+    this.p1.setAppearance(this.saveMgr.data.gender, 1);
+    this.p1.applyCustomization(this.saveMgr.data.customization);
+    this.p1.setEquippedWeapon(this.saveMgr.data.equippedWeapon);
+
+    const oppGender = this.saveMgr.data.gender === 'male' ? 'female' : 'male';
+    this.p2.setAppearance(oppGender, quickPick.roomNumber);
+    this.p2.setEquippedWeapon('none');
+    this.p2.maxHp = quickPick.enemyHp;
+    this.p2.hp = quickPick.enemyHp;
+    this.p2.maxArmor = quickPick.enemyArmor;
+    this.p2.armor = quickPick.enemyArmor;
+
+    this.loadRoomScene(quickPick.roomNumber, 'normal');
+    this.p1.resetPosition(-4.2, 2.2, Math.PI / 2);
+    this.p2.resetPosition(4.2, -2.0, -Math.PI / 2);
+    this.controls.lookAtTarget(this.p1.position, this.p2.position);
+    this.controls.setCameraMode(this.cameraMode);
+    this.particles.clear();
+
+    this.aiBanner = this.ai.configureFromMemory(quickPick, this.saveMgr.data.memory);
+    this.doorUnlocked = false;
+    this.doorTeleporting = false;
+    this.phase = 'countdown';
+    this.countdownTimer = 2.4;
+    this.bannerTitle = 'DAVA AÇILDI';
+    this.bannerSub = `Sen - ${quickPick.enemyName} (Hızlı Maç)`;
+    this.controls.syncTouchVisibility(true);
+  }
+
+  public startTowerRun(startRoom = 1): void {
+    this.mode = 'tower';
+    this.saveMgr.pruneExpiredRentals();
+    this.currentRoomNum = Math.min(7, Math.max(1, startRoom));
+    this.p1Name = this.saveMgr.data.name || 'Çalışan';
+    this.scoreboard = {
+      p1Damage: 0,
+      p2Damage: 0,
+      p1Hits: 0,
+      p2Hits: 0,
+      propsBroken: 0,
+      maxSingleHit: 0,
+      kizilEarned: 0
+    };
+
+    // Initialize Player 1 stats (HP NEVER auto-regenerates across floors!)
     this.p1.maxHp = this.saveMgr.getPlayerBaseMaxHp();
     this.p1.hp = this.p1.maxHp;
     this.p1.maxArmor = this.saveMgr.getPlayerStartingMaxArmor();
@@ -311,6 +474,7 @@ export class GameEngine {
       kizilEarned: 0
     };
 
+    // Online 1v1: strictly equal stats, NO shop/upgrade bonuses!
     this.p1.maxHp = 100;
     this.p1.hp = 100;
     this.p1.maxArmor = 50;
@@ -325,14 +489,19 @@ export class GameEngine {
     this.p2.setAppearance('female', 1);
     this.p2.setEquippedWeapon('none');
 
-    this.loadRoomScene(1);
+    this.loadRoomScene(1, 'normal');
     this.p1.resetPosition(-4.4, 2.2, Math.PI / 2);
     this.p2.resetPosition(4.4, -2.0, -Math.PI / 2);
-    this.controls.yaw = -Math.PI / 2;
+    if (role === 'guest') {
+      this.controls.lookAtTarget(this.p2.position, this.p1.position);
+    } else {
+      this.controls.lookAtTarget(this.p1.position, this.p2.position);
+    }
+    this.controls.setCameraMode(this.cameraMode);
     this.phase = 'countdown';
     this.countdownTimer = 2.6;
     this.bannerTitle = '1v1 ONLINE MAÇ';
-    this.bannerSub = `${hostName} vs ${guestName}`;
+    this.bannerSub = `${hostName} vs ${guestName} (Eşit Kurallar)`;
     this.doorUnlocked = false;
     this.controls.syncTouchVisibility(true);
   }
@@ -342,15 +511,16 @@ export class GameEngine {
     const tier = ROOM_TIERS[roomNum - 1];
     this.p2Name = tier.enemyName;
 
-    this.loadRoomScene(roomNum);
+    this.loadRoomScene(roomNum, roomNum as FloorThemeKey);
     this.doorUnlocked = false;
     this.doorTeleporting = false;
     this.doorAnimTimer = 0;
     this.whiteAlpha = 0;
     this.cb.onWhiteFlash(0);
 
-    // Opposite gender rival by default for domestic-fight theme, escalating to demonic Boss in Room 7
-    const rivalGender = this.saveMgr.data.gender === 'male' ? 'female' : 'male';
+    // Alternate gender floor-by-floor (mostly opposite gender)
+    const oppGender = this.saveMgr.data.gender === 'male' ? 'female' : 'male';
+    const rivalGender = roomNum % 2 === 1 ? oppGender : this.saveMgr.data.gender;
     this.p2.setAppearance(rivalGender, roomNum);
     this.p2.setEquippedWeapon('none');
     this.p2.maxHp = tier.enemyHp;
@@ -358,17 +528,23 @@ export class GameEngine {
     this.p2.maxArmor = tier.enemyArmor;
     this.p2.armor = tier.enemyArmor;
 
-    this.p1.resetPosition(-4.2, 2.5, Math.PI / 2);
-    this.p2.resetPosition(4.2, -2.2, -Math.PI / 2);
-    this.controls.yaw = -0.7;
+    this.p1.resetPosition(-4.2, 2.2, Math.PI / 2);
+    this.p2.resetPosition(4.2, -2.0, -Math.PI / 2);
+    this.controls.lookAtTarget(this.p1.position, this.p2.position);
+    this.controls.setCameraMode(this.cameraMode);
     this.particles.clear();
 
     this.aiBanner = this.ai.configureFromMemory(tier, this.saveMgr.data.memory);
     this.phase = 'countdown';
     this.countdownTimer = 2.5;
-    this.bannerTitle = `ODA ${roomNum}/7: ${tier.roomTitle.toUpperCase()}`;
-    this.bannerSub = `${tier.tierName} • Rakip: ${tier.enemyHp} Can + ${tier.enemyArmor} Zırh`;
-    if (roomNum === 7) this.sfx.playBossLaugh();
+    if (roomNum === 7) {
+      this.bannerTitle = 'DAVA AÇILDI: Sen - Büyük Patron';
+      this.bannerSub = 'Son duruşma!';
+      this.sfx.playBossLaugh();
+    } else {
+      this.bannerTitle = 'DAVA AÇILDI';
+      this.bannerSub = `Sen - ${tier.enemyName}`;
+    }
   }
 
   public startIntro(): void {
@@ -431,6 +607,9 @@ export class GameEngine {
     this.p1ComboTimer = 0;
     this.doorUnlocked = false;
     this.doorTeleporting = false;
+    this.aimArrow.visible = false;
+    this.applyRoomTheme('normal');
+    this.room?.setInteriorVisibility(true);
     this.cb.onWhiteFlash(0);
     this.controls.syncTouchVisibility(false);
     this.p1.setVisibleForFirstPerson(false);
@@ -438,7 +617,7 @@ export class GameEngine {
     this.p1.setAppearance(this.saveMgr.data.gender, 1);
     this.p1.applyCustomization(this.saveMgr.data.customization);
     this.p1.setEquippedWeapon(this.saveMgr.data.equippedWeapon);
-    this.p1.resetPosition(-2.4, 1.4, this.showcaseYaw);
+    this.p1.resetPosition(-2.2, 1.3, this.showcaseYaw);
     this.p1.setShowcasePose('idle');
     this.p2.setAppearance(this.saveMgr.data.gender === 'male' ? 'female' : 'male', 1);
     this.p2.resetPosition(3.4, -2.2, -Math.PI * 0.7);
@@ -450,8 +629,10 @@ export class GameEngine {
     if (document.hidden) return;
 
     const now = performance.now();
-    const minFrame = this.phase === 'menu' ? 40 : this.targetFrameMs; // cap menu to 25 FPS to keep phones cool
-    if (now - this.lastRenderTime < minFrame) return;
+    if (!this.benchmarking) {
+      const minFrame = this.phase === 'menu' || this.phase === 'splash' ? Math.max(33, this.targetFrameMs) : this.targetFrameMs;
+      if (now - this.lastRenderTime < minFrame) return;
+    }
     this.lastRenderTime = now;
 
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastUpdateTime) / 1000));
@@ -459,7 +640,56 @@ export class GameEngine {
 
     this.update(dt);
     this.renderer.render(this.scene, this.camera);
+
+    if (this.benchmarking) {
+      this.benchFrames += 1;
+      const elapsedBench = performance.now() - this.benchStartMs;
+      if (elapsedBench >= 2000) {
+        const fps = Math.max(1, Math.round(this.benchFrames / (elapsedBench / 1000)));
+        const preset: QualityPreset =
+          fps >= 55 ? 'ultra' : fps >= 40 ? 'high' : fps >= 26 ? 'medium' : 'low';
+        const picked: GraphicsSettings = { ...PRESET_GFX_DEFAULTS[preset] };
+        this.benchmarking = false;
+        const cb = this.benchCallback;
+        this.benchCallback = null;
+        this.applyGraphicsSettings(picked, true);
+        cb?.(fps, picked);
+      }
+    }
   };
+
+  private computeCameraBasis(): { fx: number; fz: number; rx: number; rz: number } {
+    this.camera.getWorldDirection(this.tmpFwd);
+    this.tmpFwd.y = 0;
+    if (this.tmpFwd.lengthSq() < 0.0001) this.tmpFwd.set(0, 0, -1);
+    this.tmpFwd.normalize();
+    this.tmpRight.set(-this.tmpFwd.z, 0, this.tmpFwd.x).normalize();
+    return {
+      fx: this.tmpFwd.x,
+      fz: this.tmpFwd.z,
+      rx: this.tmpRight.x,
+      rz: this.tmpRight.z
+    };
+  }
+
+  private resolveCharacterSeparation(): void {
+    if (!this.room || this.p1.hp <= 0 || this.p2.hp <= 0) return;
+    const minDist = this.p1.radius + this.p2.radius;
+    const dx = this.p2.position.x - this.p1.position.x;
+    const dz = this.p2.position.z - this.p1.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < minDist) {
+      const nx = dist > 0.0001 ? dx / dist : 1;
+      const nz = dist > 0.0001 ? dz / dist : 0;
+      const overlap = (minDist - dist) * 0.52;
+      this.p1.position.x -= nx * overlap;
+      this.p1.position.z -= nz * overlap;
+      this.p2.position.x += nx * overlap;
+      this.p2.position.z += nz * overlap;
+      this.p1.resolveCollisions(this.room.bounds, this.room.obstacles);
+      this.p2.resolveCollisions(this.room.bounds, this.room.obstacles);
+    }
+  }
 
   private update(dt: number): void {
     this.elapsed += dt;
@@ -474,12 +704,14 @@ export class GameEngine {
       return;
     }
 
-    if (this.controls.consumeCameraCycle() && this.phase !== 'menu') {
+    if (this.controls.consumeCameraCycle() && this.phase !== 'menu' && this.phase !== 'splash') {
       this.cycleCamera();
       this.sfx.playUiClick();
     }
 
     if (this.phase === 'intro') {
+      this.room?.setInteriorVisibility(true);
+      this.aimArrow.visible = false;
       const frame = this.intro.update(dt, this.sfx);
       this.p1.updateShowcase(dt, this.elapsed);
       this.p2.updateVisuals(dt, this.elapsed);
@@ -495,8 +727,8 @@ export class GameEngine {
       return;
     }
 
-    if (this.phase === 'menu') {
-      this.p1.facing = this.showcaseYaw;
+    if (this.phase === 'menu' || this.phase === 'splash') {
+      this.p1.facing = this.phase === 'splash' ? 0.35 + Math.sin(this.elapsed * 0.5) * 0.14 : this.showcaseYaw;
       this.p1.updateShowcase(dt, this.elapsed);
       this.p2.updateVisuals(dt, this.elapsed);
       this.updateCamera(dt);
@@ -553,20 +785,28 @@ export class GameEngine {
 
     // Gather inputs
     const tier = ROOM_TIERS[this.currentRoomNum - 1];
-    const p1Strength = this.mode === 'tower' ? this.saveMgr.getPlayerStrengthLevel(this.currentRoomNum) : 4;
+    const isVsBot = this.mode === 'tower' || this.mode === 'quick';
+    const p1Strength = isVsBot ? this.saveMgr.getPlayerStrengthLevel(this.currentRoomNum) : 4;
+    const basis = this.computeCameraBasis();
 
     let p1In: InputState;
     let p2In: InputState;
 
     if (this.phase === 'playing' || this.phase === 'room_clear_end') {
       p1In = this.controls.sampleInput(
+        dt,
         this.cameraMode,
         this.p1.position,
         this.p2.position,
+        this.p2.hp > 0,
         this.p1.heldPropId !== null,
-        this.p1.equippedWeapon
+        this.p1.equippedWeapon,
+        basis.fx,
+        basis.fz,
+        basis.rx,
+        basis.rz
       );
-      if (this.mode === 'tower' && this.phase === 'playing') {
+      if (isVsBot && this.phase === 'playing') {
         p2In = this.ai.computeInput(
           dt,
           tier,
@@ -602,16 +842,25 @@ export class GameEngine {
     }
 
     // Track player memory for Adaptive AI
-    if (this.mode === 'tower' && this.phase === 'playing') {
+    if (isVsBot && this.phase === 'playing') {
       if (p1In.moveX < -0.3) this.saveMgr.data.memory.leftStrafeTime += dt;
       if (p1In.moveX > 0.3) this.saveMgr.data.memory.rightStrafeTime += dt;
     }
 
     this.stepCharacter(this.p1, this.p2, p1In, dt, p1Strength);
     this.stepCharacter(this.p2, this.p1, p2In, dt, tier.naturalStrengthLevel);
+    this.resolveCharacterSeparation();
+
+    // Update 3D Arena ground aim arrow
+    const showArrow = this.cameraMode === 'arena' && (this.phase === 'playing' || this.phase === 'countdown') && this.p1.hp > 0;
+    this.aimArrow.visible = showArrow;
+    if (showArrow) {
+      this.aimArrow.position.set(this.p1.position.x, 0, this.p1.position.z);
+      this.aimArrow.rotation.y = this.controls.arenaAimAngle;
+    }
 
     // Call of Duty Armor Regeneration (slowly regens after 4.5s out of combat; HP NEVER auto-regens!)
-    const regenRate = this.saveMgr.isItemActive('armor_vest') ? 9 : 5;
+    const regenRate = isVsBot && this.saveMgr.isItemActive('armor_vest') ? 9 : 5;
     if (this.phase === 'playing' && this.p1.hp > 0 && this.elapsed - this.p1.lastDamagedAt > 4.5) {
       this.p1.armor = Math.min(this.p1.maxArmor, this.p1.armor + dt * regenRate);
     }
@@ -723,8 +972,8 @@ export class GameEngine {
     char.invulnTimer = Math.max(0, char.invulnTimer - dt);
     char.stunTimer = Math.max(0, char.stunTimer - dt);
 
-    // Medkit [H] (Player 1 in tower mode)
-    if (inp.healPressed && char.slot === 1 && this.mode === 'tower') {
+    // Medkit [H] (Player 1 vs bots only — disabled in online 1v1)
+    if (inp.healPressed && char.slot === 1 && (this.mode === 'tower' || this.mode === 'quick')) {
       if (this.saveMgr.data.medkitsAvailable > 0 && char.hp < char.maxHp) {
         this.saveMgr.data.medkitsAvailable -= 1;
         char.hp = Math.min(char.maxHp, char.hp + 45);
@@ -833,11 +1082,14 @@ export class GameEngine {
       this.particles.emitDash(char.position);
     }
 
-    // Movement
-    const speedBonus = char.slot === 1 && this.mode === 'tower' ? this.saveMgr.getPlayerSpeedMultiplier() : 1;
+    // Movement (~5.6 units/s base run speed)
+    const speedBonus =
+      char.slot === 1 && (this.mode === 'tower' || this.mode === 'quick')
+        ? this.saveMgr.getPlayerSpeedMultiplier()
+        : 1;
     const held = this.propMgr.getPropById(char.heldPropId);
     const wPen = held && held.spec.damage >= 34 ? 0.84 : 1;
-    const maxSpd = 6.2 * speedBonus * wPen * (char.isCharging ? 0.72 : 1);
+    const maxSpd = 5.6 * speedBonus * wPen * (char.isCharging ? 0.72 : 1);
 
     if (char.dashTimer > 0) {
       char.dashTimer = Math.max(0, char.dashTimer - dt);
@@ -866,7 +1118,7 @@ export class GameEngine {
     char.resolveCollisions(this.room.bounds, this.room.obstacles);
 
     // Facing
-    if (char.isCharging || (char.slot === 1 && (this.cameraMode === 'fps' || this.cameraMode === 'shoulder'))) {
+    if (char.isCharging || (char.slot === 1 && (this.cameraMode === 'first' || this.cameraMode === 'third'))) {
       char.facing = Math.atan2(inp.aimDirX, inp.aimDirZ);
     } else if (Math.hypot(inp.moveX, inp.moveZ) > 0.12) {
       char.facing = Math.atan2(inp.moveX, inp.moveZ);
@@ -908,13 +1160,18 @@ export class GameEngine {
     prefix: string
   ): void {
     const victim = victimSlot === 1 ? this.p1 : this.p2;
+    const isVsBot = this.mode === 'tower' || this.mode === 'quick';
     let finalAmount = amount;
     if (victimSlot === 2) {
+      // Apply permanent +%6 Güç (hasar) upgrade ONLY vs bots (disabled in online 1v1!)
+      if (isVsBot) {
+        finalAmount = Math.round(finalAmount * this.saveMgr.getPlayerDamageMultiplier());
+      }
       this.p1ComboCount += 1;
       this.p1ComboTimer = 3.2;
       if (this.p1ComboCount >= 2) {
         const bonusMult = 1 + Math.min(0.4, (this.p1ComboCount - 1) * 0.1);
-        finalAmount = Math.round(amount * bonusMult);
+        finalAmount = Math.round(finalAmount * bonusMult);
         this.spawnPopup(victim.position, `${this.p1ComboCount}x KOMBO!`, '#ffd166', 1.22);
       }
       this.scoreboard.p1Damage += finalAmount;
@@ -956,15 +1213,43 @@ export class GameEngine {
         } else {
           this.onTowerDefeat();
         }
+      } else if (this.mode === 'quick') {
+        this.onQuickMatchEnd(victim.slot === 2);
       } else {
         this.phase = 'match_end';
         this.winnerSlot = victim.slot === 2 ? 1 : 2;
-        this.bannerTitle = this.winnerSlot === 1 ? `${this.p1Name} KAZANDI!` : `${this.p2Name} KAZANDI!`;
-        this.bannerSub = '1v1 Online Maç Tamamlandı';
+        this.bannerTitle = this.winnerSlot === 1 ? 'ZAFER' : 'KOVULDUN';
+        this.bannerSub =
+          this.winnerSlot === 1
+            ? `${this.p1Name} 1v1 maçı kazandı!`
+            : `${this.p2Name} seni ofisten gönderdi`;
         this.sfx.playRoomWin();
         this.controls.syncTouchVisibility(false);
       }
     }
+  }
+
+  private onQuickMatchEnd(won: boolean): void {
+    this.saveMgr.data.totalMatches += 1;
+    if (won) {
+      const reward = [7, 8, 9][Math.floor(Math.random() * 3)];
+      this.saveMgr.data.kizil += reward;
+      this.saveMgr.data.totalWins += 1;
+      this.saveMgr.data.memory.playerWinsCount += 1;
+      this.scoreboard.kizilEarned = reward;
+      this.bannerTitle = 'ZAFER';
+      this.bannerSub = `Hızlı Maç kazanıldı • +${reward} Altın`;
+      this.sfx.playRoomWin();
+    } else {
+      this.saveMgr.data.memory.playerLossesCount += 1;
+      this.scoreboard.kizilEarned = 0;
+      this.bannerTitle = 'KOVULDUN';
+      this.bannerSub = `${this.p2Name} seni hızlı maçta kovdu`;
+    }
+    this.saveMgr.save();
+    this.winnerSlot = won ? 1 : 2;
+    this.phase = 'match_end';
+    this.controls.syncTouchVisibility(false);
   }
 
   private onTowerRoomCleared(): void {
@@ -982,13 +1267,13 @@ export class GameEngine {
       this.saveMgr.save();
       this.phase = 'match_end';
       this.winnerSlot = 1;
-      this.bannerTitle = 'EFSANEVİ ZAFER!';
-      this.bannerSub = `7/7 Boss Yenildi! +${tier.kizilReward} Kızıl Kazandın!`;
+      this.bannerTitle = 'ZAFER';
+      this.bannerSub = 'Şirket artık senin';
       this.controls.syncTouchVisibility(false);
       return;
     }
 
-    // Unlock Door & Award +10/+20/.../+60 Armor (Ana Can NEVER heals!)
+    // Unlock Door & Award +10*N Armor (Ana Can NEVER heals!)
     this.saveMgr.data.bestRoom = Math.max(this.saveMgr.data.bestRoom, this.currentRoomNum + 1);
     this.saveMgr.save();
 
@@ -998,56 +1283,66 @@ export class GameEngine {
     this.doorUnlocked = true;
     this.room?.setDoorUnlocked(true);
     this.phase = 'room_clear_end';
-    this.bannerTitle = `ODA ${this.currentRoomNum} TEMİZLENDİ!`;
-    this.bannerSub = `+${tier.kizilReward} Kızıl • +${tier.armorRewardOnClear} Zırh! Yeşil Kapıya Yürü ->`;
-    this.spawnPopup(this.p1.position, `+${tier.armorRewardOnClear} ZIRH & +${tier.kizilReward} KIZIL!`, '#ffbe0b', 1.3);
+    this.bannerTitle = `+${tier.armorRewardOnClear} ZIRH • ÜST KATA ÇIK`;
+    this.bannerSub = `+${tier.kizilReward} Altın • Kapıdan geç!`;
+    this.spawnPopup(
+      this.p1.position,
+      `+${tier.armorRewardOnClear} ZIRH • +${tier.kizilReward} ALTIN`,
+      '#fde047',
+      1.3
+    );
   }
 
   private onTowerDefeat(): void {
     this.saveMgr.data.totalMatches += 1;
     this.saveMgr.data.memory.playerLossesCount += 1;
-    // Small consolation Kızıl even on hard defeats so grind progresses
-    const consolation = 2 + Math.floor(this.currentRoomNum / 2);
-    this.saveMgr.data.kizil += consolation;
-    this.scoreboard.kizilEarned += consolation;
     this.saveMgr.save();
 
     this.phase = 'match_end';
     this.winnerSlot = 2;
-    this.bannerTitle = 'YENİLDİN!';
-    this.bannerSub = `Oda ${this.currentRoomNum}/7 • Teselli Ödülü: +${consolation} Kızıl`;
+    this.bannerTitle = 'KOVULDUN';
+    this.bannerSub = `${this.p2Name} seni ${this.currentRoomNum}. katta kovdu`;
     this.controls.syncTouchVisibility(false);
   }
 
   /**
-   * 4 Camera Modes:
-   * 1. 'shoulder' (3. Şahıs Omuz)
-   * 2. 'fps' (1. Şahıs - First Person)
-   * 3. 'side' (Kenardan Bakış)
-   * 4. 'corner' (Köşeden Bakış)
+   * 3 Camera Modes:
+   * 1. 'arena' (Broadcast cutaway ~50° pitch, ceiling & 4th wall hidden)
+   * 2. 'third' (3. Şahıs serbest bakış, interior shell visible, y <= 3.05)
+   * 3. 'first' (1. Şahıs sıfır gecikmeli bakış, local body hidden, y <= 3.05)
    */
   private updateCamera(dt: number): void {
     const local = this.mode === 'guest' ? this.p2 : this.p1;
+    const opp = this.mode === 'guest' ? this.p1 : this.p2;
 
-    if (this.phase === 'menu') {
+    if (this.phase === 'menu' || this.phase === 'splash') {
+      this.room?.setInteriorVisibility(true);
       local.setVisibleForFirstPerson(false);
-      // Frame the player's customized 3D hero cleanly on the LEFT side so the right menu card doesn't cover them!
-      this.camPos.lerp(new THREE.Vector3(-0.95, 1.68, 4.15), Math.min(1, dt * 6));
-      this.camLook.lerp(new THREE.Vector3(-1.35, 1.05, 1.1), Math.min(1, dt * 6));
+      this.aimArrow.visible = false;
+      // Gentle horizontal pan strictly INSIDE the enclosed office (zero exterior void!)
+      const panX = this.phase === 'splash' ? Math.sin(this.elapsed * 0.22) * 1.15 : -0.75 + Math.sin(this.elapsed * 0.25) * 0.42;
+      const targetPos = new THREE.Vector3(panX, 1.68, 4.35);
+      const targetLook = this.phase === 'splash'
+        ? new THREE.Vector3(Math.sin(this.elapsed * 0.22) * 0.4, 1.25, -1.6)
+        : new THREE.Vector3(-1.3, 1.1, 0.85);
+      this.camPos.lerp(targetPos, Math.min(1, dt * 4));
+      this.camLook.lerp(targetLook, Math.min(1, dt * 4));
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(this.camLook);
       return;
     }
 
-    local.setVisibleForFirstPerson(this.cameraMode === 'fps');
+    const isArena = this.cameraMode === 'arena';
+    this.room?.setInteriorVisibility(!isArena);
+    local.setVisibleForFirstPerson(this.cameraMode === 'first');
 
     let desiredPos: THREE.Vector3;
     let desiredLook: THREE.Vector3;
 
-    if (this.cameraMode === 'fps') {
+    if (this.cameraMode === 'first') {
       const fx = -Math.sin(this.controls.yaw);
       const fz = -Math.cos(this.controls.yaw);
-      desiredPos = new THREE.Vector3(local.position.x, local.y + 1.56, local.position.z);
+      desiredPos = new THREE.Vector3(local.position.x, Math.min(3.05, local.y + 1.56), local.position.z);
       desiredLook = new THREE.Vector3(
         local.position.x + fx * 5,
         local.y + 1.56 + Math.sin(this.controls.pitch) * 4,
@@ -1055,45 +1350,44 @@ export class GameEngine {
       );
       this.camPos.copy(desiredPos);
       this.camLook.copy(desiredLook);
-    } else if (this.cameraMode === 'shoulder') {
+    } else if (this.cameraMode === 'third') {
       const fx = -Math.sin(this.controls.yaw);
       const fz = -Math.cos(this.controls.yaw);
       const rx = Math.cos(this.controls.yaw);
       const rz = -Math.sin(this.controls.yaw);
       desiredPos = new THREE.Vector3(
-        local.position.x - fx * 3.2 + rx * 0.55,
-        local.y + 2.25 - this.controls.pitch * 1.3,
-        local.position.z - fz * 3.2 + rz * 0.55
+        local.position.x - fx * 3.1 + rx * 0.5,
+        Math.min(3.05, local.y + 2.15 - this.controls.pitch * 1.15),
+        local.position.z - fz * 3.1 + rz * 0.5
       );
       desiredLook = new THREE.Vector3(
         local.position.x + fx * 4.5,
-        local.y + 1.35 + this.controls.pitch * 2.2,
+        local.y + 1.3 + this.controls.pitch * 2.0,
         local.position.z + fz * 4.5
       );
-      this.camPos.lerp(desiredPos, Math.min(1, dt * 12));
-      this.camLook.lerp(desiredLook, Math.min(1, dt * 14));
-    } else if (this.cameraMode === 'side') {
-      // Kenardan Bakış (Side camera inside room wall)
-      desiredPos = new THREE.Vector3(6.95, 2.7, THREE.MathUtils.clamp(local.position.z * 0.55, -2.5, 2.5));
-      desiredLook = new THREE.Vector3(-0.5, 1.1, local.position.z * 0.4);
-      this.camPos.lerp(desiredPos, Math.min(1, dt * 7));
-      this.camLook.lerp(desiredLook, Math.min(1, dt * 8));
+      this.camPos.lerp(desiredPos, Math.min(1, dt * 13));
+      this.camLook.lerp(desiredLook, Math.min(1, dt * 15));
     } else {
-      // Köşeden Bakış (Corner CCTV/Cinematic camera inside room corner)
-      desiredPos = new THREE.Vector3(-6.85, 3.6, 4.95);
-      desiredLook = new THREE.Vector3(
-        (this.p1.position.x + this.p2.position.x) * 0.45,
-        1.1,
-        (this.p1.position.z + this.p2.position.z) * 0.45
-      );
+      // Broadcast Arena Camera (~50° pitch, target 40% from player toward opponent, dist 7..11.5)
+      const tx = THREE.MathUtils.clamp(THREE.MathUtils.lerp(local.position.x, opp.position.x, 0.4), -4.6, 4.6);
+      const tz = THREE.MathUtils.clamp(THREE.MathUtils.lerp(local.position.z, opp.position.z, 0.4), -3.0, 3.0);
+      const sep = local.position.distanceTo(opp.position);
+      const dist = THREE.MathUtils.clamp(6.0 + sep * 0.65, 7.0, 11.5);
+      const pitchRad = (50 * Math.PI) / 180;
+      const camY = Math.sin(pitchRad) * dist;
+      const camZOff = Math.cos(pitchRad) * dist;
+      desiredLook = new THREE.Vector3(tx, 1.0, tz);
+      desiredPos = new THREE.Vector3(tx, camY, tz + camZOff);
       this.camPos.lerp(desiredPos, Math.min(1, dt * 7));
-      this.camLook.lerp(desiredLook, Math.min(1, dt * 8));
+      this.camLook.lerp(desiredLook, Math.min(1, dt * 9));
     }
 
-    // Clamp camera inside enclosed apartment walls/ceiling!
-    this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, -7.05, 7.05);
-    this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.75, 3.9);
-    this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, -5.05, 5.05);
+    // Clamp interior cameras strictly inside walls & below 3.4m ceiling (<= 3.05m)
+    if (!isArena) {
+      this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, -7.05, 7.05);
+      this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.72, 3.05);
+      this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, -5.05, 5.05);
+    }
 
     const outPos = this.camPos.clone();
     if (this.shakeTimer > 0) {
@@ -1174,12 +1468,19 @@ export class GameEngine {
   }
 
   private updateGuest(dt: number): void {
+    const basis = this.computeCameraBasis();
     const inp = this.controls.sampleInput(
+      dt,
       this.cameraMode,
       this.p2.position,
       this.p1.position,
+      this.p1.hp > 0,
       this.p2.heldPropId !== null,
-      this.p2.equippedWeapon
+      this.p2.equippedWeapon,
+      basis.fx,
+      basis.fz,
+      basis.rx,
+      basis.rz
     );
     this.netAccum += dt;
     if (inp.grabPressed || inp.kickPressed || inp.dashPressed || inp.jumpPressed || inp.firePressed || this.netAccum >= 0.035) {
@@ -1250,7 +1551,10 @@ export class GameEngine {
   private emitHud(): void {
     const local = this.mode === 'guest' ? this.p2 : this.p1;
     const tier = ROOM_TIERS[this.currentRoomNum - 1];
-    const strLv = this.mode === 'tower' ? this.saveMgr.getPlayerStrengthLevel(this.currentRoomNum) : 4;
+    const strLv =
+      this.mode === 'tower' || this.mode === 'quick'
+        ? this.saveMgr.getPlayerStrengthLevel(this.currentRoomNum)
+        : 4;
     const held = this.propMgr.getPropById(local.heldPropId);
     const inspect = local.heldPropId === null && this.phase === 'playing'
       ? this.propMgr.inspectNearest(local.position, strLv)

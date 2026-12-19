@@ -38,6 +38,10 @@ export interface ApartmentTextures {
   tvScreen: THREE.CanvasTexture;
   cardboard: THREE.CanvasTexture;
   woodFurniture: THREE.CanvasTexture;
+  cityWindow: THREE.CanvasTexture;
+  posterEmployee: THREE.CanvasTexture;
+  posterSalesChart: THREE.CanvasTexture;
+  wallClock: THREE.CanvasTexture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -270,17 +274,21 @@ export function createApartmentTextures(): ApartmentTextures {
   p2Ctx.fill();
 
   const [tvC, tvCtx] = mkCanvas(256, 192);
-  const bars = ['#ffffff', '#ffdd00', '#00e5ff', '#00e676', '#ff2e93', '#ff3d00', '#2962ff'];
-  bars.forEach((col, i) => {
-    tvCtx.fillStyle = col;
-    tvCtx.fillRect(i * (256 / 7), 0, 256 / 7 + 1, 148);
+  tvCtx.fillStyle = '#0f172a';
+  tvCtx.fillRect(0, 0, 256, 192);
+  tvCtx.fillStyle = '#1e293b';
+  tvCtx.fillRect(14, 14, 228, 126);
+  const redBars = [95, 82, 70, 56, 40, 24, 14];
+  redBars.forEach((h, i) => {
+    tvCtx.fillStyle = i >= 5 ? '#ef4444' : '#f59e0b';
+    tvCtx.fillRect(28 + i * 29, 130 - h, 20, h);
   });
-  tvCtx.fillStyle = '#111827';
+  tvCtx.fillStyle = '#991b1b';
   tvCtx.fillRect(0, 148, 256, 44);
-  tvCtx.fillStyle = '#00f5d4';
+  tvCtx.fillStyle = '#fde047';
   tvCtx.font = 'bold 20px sans-serif';
   tvCtx.textAlign = 'center';
-  tvCtx.fillText('EV KAVGASI TV', 128, 177);
+  tvCtx.fillText('ZAM TALEBİ: RED', 128, 177);
 
   // 11. Cardboard & Wood Furniture
   const [cbC, cbCtx] = mkCanvas(256, 256);
@@ -299,6 +307,144 @@ export function createApartmentTextures(): ApartmentTextures {
     wfCtx.fillStyle = i % 2 === 0 ? 'rgba(25,12,4,0.22)' : 'rgba(190,145,105,0.08)';
     wfCtx.fillRect(0, i * 4, 256, 2);
   }
+
+  // 12. City Skyline Window View
+  const [cwC, cwCtx] = mkCanvas(512, 256);
+  const skyGrad = cwCtx.createLinearGradient(0, 0, 0, 256);
+  skyGrad.addColorStop(0, '#1e3a5f');
+  skyGrad.addColorStop(0.55, '#5b8fb9');
+  skyGrad.addColorStop(1, '#dbeafe');
+  cwCtx.fillStyle = skyGrad;
+  cwCtx.fillRect(0, 0, 512, 256);
+  const bldgs = [
+    { x: 10, w: 58, h: 165, c: '#233044' },
+    { x: 74, w: 46, h: 120, c: '#2c3d57' },
+    { x: 128, w: 68, h: 196, c: '#1b2638' },
+    { x: 204, w: 52, h: 145, c: '#33455e' },
+    { x: 266, w: 74, h: 210, c: '#162032' },
+    { x: 350, w: 60, h: 158, c: '#26364d' },
+    { x: 420, w: 80, h: 185, c: '#1f2d42' }
+  ];
+  for (const b of bldgs) {
+    cwCtx.fillStyle = b.c;
+    cwCtx.fillRect(b.x, 256 - b.h, b.w, b.h);
+    for (let wy = 256 - b.h + 10; wy < 246; wy += 16) {
+      for (let wx = b.x + 7; wx < b.x + b.w - 9; wx += 13) {
+        cwCtx.fillStyle = ((wx + wy) % 3 === 0) ? 'rgba(255, 226, 138, 0.72)' : 'rgba(186, 230, 253, 0.25)';
+        cwCtx.fillRect(wx, wy, 7, 9);
+      }
+    }
+  }
+
+  // 13. "AYIN ÇALIŞANI" Framed Poster
+  const [peC, peCtx] = mkCanvas(256, 320);
+  peCtx.fillStyle = '#f8f3e8';
+  peCtx.fillRect(0, 0, 256, 320);
+  peCtx.strokeStyle = '#c89b3c';
+  peCtx.lineWidth = 10;
+  peCtx.strokeRect(10, 10, 236, 300);
+  peCtx.fillStyle = '#1e293b';
+  peCtx.fillRect(24, 24, 208, 48);
+  peCtx.fillStyle = '#fde047';
+  peCtx.font = 'bold 21px sans-serif';
+  peCtx.textAlign = 'center';
+  peCtx.fillText('AYIN ÇALIŞANI', 128, 56);
+  // Silhouette portrait
+  peCtx.fillStyle = '#e2d7c5';
+  peCtx.fillRect(46, 86, 164, 152);
+  peCtx.fillStyle = '#334155';
+  peCtx.beginPath();
+  peCtx.arc(128, 134, 30, 0, Math.PI * 2);
+  peCtx.fill();
+  peCtx.beginPath();
+  peCtx.arc(128, 234, 58, Math.PI, 0);
+  peCtx.fill();
+  // Red tie
+  peCtx.fillStyle = '#dc2626';
+  peCtx.beginPath();
+  peCtx.moveTo(122, 178);
+  peCtx.lineTo(134, 178);
+  peCtx.lineTo(139, 224);
+  peCtx.lineTo(128, 234);
+  peCtx.lineTo(117, 224);
+  peCtx.closePath();
+  peCtx.fill();
+  peCtx.fillStyle = '#1e293b';
+  peCtx.font = 'bold 22px sans-serif';
+  peCtx.fillText('BÜYÜK PATRON', 128, 268);
+  peCtx.fillStyle = '#64748b';
+  peCtx.font = 'bold 14px sans-serif';
+  peCtx.fillText('(HER AY AYNI KİŞİ)', 128, 290);
+
+  // 14. Falling Sales Chart Poster
+  const [scC, scCtx] = mkCanvas(320, 220);
+  scCtx.fillStyle = '#f8fafc';
+  scCtx.fillRect(0, 0, 320, 220);
+  scCtx.strokeStyle = '#334155';
+  scCtx.lineWidth = 4;
+  scCtx.strokeRect(4, 4, 312, 212);
+  scCtx.fillStyle = '#0f172a';
+  scCtx.font = 'bold 20px sans-serif';
+  scCtx.textAlign = 'center';
+  scCtx.fillText('SATIŞ GRAFİĞİ', 160, 34);
+  // Grid
+  scCtx.strokeStyle = '#cbd5e1';
+  scCtx.lineWidth = 1.5;
+  for (let gx = 40; gx <= 280; gx += 40) {
+    scCtx.beginPath(); scCtx.moveTo(gx, 48); scCtx.lineTo(gx, 172); scCtx.stroke();
+  }
+  for (let gy = 56; gy <= 172; gy += 28) {
+    scCtx.beginPath(); scCtx.moveTo(36, gy); scCtx.lineTo(286, gy); scCtx.stroke();
+  }
+  // Steep falling red line
+  scCtx.strokeStyle = '#dc2626';
+  scCtx.lineWidth = 6;
+  scCtx.beginPath();
+  scCtx.moveTo(42, 62);
+  scCtx.lineTo(92, 86);
+  scCtx.lineTo(136, 76);
+  scCtx.lineTo(184, 128);
+  scCtx.lineTo(228, 120);
+  scCtx.lineTo(276, 166);
+  scCtx.stroke();
+  scCtx.fillStyle = '#dc2626';
+  scCtx.beginPath();
+  scCtx.moveTo(280, 170);
+  scCtx.lineTo(260, 168);
+  scCtx.lineTo(275, 148);
+  scCtx.closePath();
+  scCtx.fill();
+  scCtx.fillStyle = '#991b1b';
+  scCtx.font = 'bold 17px sans-serif';
+  scCtx.fillText('SONUÇ: BU SENE ZAM YOK!', 160, 200);
+
+  // 15. Office Analog Wall Clock
+  const [ckC, ckCtx] = mkCanvas(256, 256);
+  ckCtx.fillStyle = '#1e293b';
+  ckCtx.beginPath(); ckCtx.arc(128, 128, 124, 0, Math.PI * 2); ckCtx.fill();
+  ckCtx.fillStyle = '#f8fafc';
+  ckCtx.beginPath(); ckCtx.arc(128, 128, 108, 0, Math.PI * 2); ckCtx.fill();
+  ckCtx.strokeStyle = '#0f172a';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ckCtx.lineWidth = i % 3 === 0 ? 7 : 3;
+    ckCtx.beginPath();
+    ckCtx.moveTo(128 + Math.sin(a) * 82, 128 - Math.cos(a) * 82);
+    ckCtx.lineTo(128 + Math.sin(a) * 98, 128 - Math.cos(a) * 98);
+    ckCtx.stroke();
+  }
+  // Hands at 17:55 (waiting for end of shift!)
+  ckCtx.lineCap = 'round';
+  ckCtx.strokeStyle = '#0f172a';
+  ckCtx.lineWidth = 8;
+  ckCtx.beginPath(); ckCtx.moveTo(128, 128); ckCtx.lineTo(132, 72); ckCtx.stroke();
+  ckCtx.lineWidth = 5;
+  ckCtx.beginPath(); ckCtx.moveTo(128, 128); ckCtx.lineTo(86, 48); ckCtx.stroke();
+  ckCtx.strokeStyle = '#dc2626';
+  ckCtx.lineWidth = 3;
+  ckCtx.beginPath(); ckCtx.moveTo(128, 128); ckCtx.lineTo(206, 134); ckCtx.stroke();
+  ckCtx.fillStyle = '#dc2626';
+  ckCtx.beginPath(); ckCtx.arc(128, 128, 7, 0, Math.PI * 2); ckCtx.fill();
 
   return {
     oakFloor: toTex(fC, true, 4, 3),
@@ -319,6 +465,10 @@ export function createApartmentTextures(): ApartmentTextures {
     paintingAbstract: toTex(p2C, true, 1, 1),
     tvScreen: toTex(tvC, true, 1, 1),
     cardboard: toTex(cbC, true, 1, 1),
-    woodFurniture: toTex(wfC, true, 1, 1)
+    woodFurniture: toTex(wfC, true, 1, 1),
+    cityWindow: toTex(cwC, true, 1, 1),
+    posterEmployee: toTex(peC, true, 1, 1),
+    posterSalesChart: toTex(scC, true, 1, 1),
+    wallClock: toTex(ckC, true, 1, 1)
   };
 }

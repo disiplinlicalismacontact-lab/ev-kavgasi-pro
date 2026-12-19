@@ -1,23 +1,29 @@
+import '@fontsource/anton/400.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
 import './style.css';
 import { SoundFX } from './game/audio';
 import { ControlsManager } from './game/controls';
-import { GameEngine } from './game/engine';
+import { GameEngine, PRESET_GFX_DEFAULTS } from './game/engine';
 import { ModelRegistry } from './game/modelLoader';
 import { fetchLanRooms, getDefaultServerUrl, MultiplayerClient } from './game/network';
-import { ROOM_TIERS, SaveManager, UPGRADE_COSTS } from './game/progression';
+import { PERMANENT_UPGRADES, ROOM_TIERS, SaveManager } from './game/progression';
 import { SHOP_ITEMS } from './game/shop';
 import {
   AccessoryKind,
   AuraStyle,
   CameraMode,
-  CharacterUpgrades,
+  FpsCap,
   HudState,
   OutfitStyle,
   PopupEvent,
   QualityPreset,
   RentalDuration,
+  ShadowQuality,
   ShowcasePose,
-  SpeechBubbleEvent
+  SpeechBubbleEvent,
+  TouchLayoutPreset
 } from './game/types';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -25,6 +31,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const loadingScreen = $('loading-screen');
 const loadFill = $('load-fill');
 const loadText = $('load-text');
+const splashScreen = $('splash-screen');
+const btnSplashStart = $('btn-splash-start');
 const whiteTeleport = $('white-teleport');
 const popupLayer = $('popup-layer');
 const bubbleLayer = $('bubble-layer');
@@ -36,17 +44,25 @@ const btnIntroVoice = $('btn-intro-voice');
 const btnIntroPause = $('btn-intro-pause');
 const btnIntroSkip = $('btn-intro-skip');
 
+const profileCluster = $('profile-cluster');
 const profileMiniBox = $('profile-mini-box');
+const btnMiniShop = $('btn-mini-shop');
 const miniAvatar = $('mini-avatar');
 const miniName = $('mini-name');
 const miniMeta = $('mini-meta');
-const miniKizil = $('mini-kizil');
+const miniGold = $('mini-gold');
 
 const hudEl = $('hud');
+const crosshairEl = $('crosshair');
 const menuOverlay = $('menu-overlay');
 const showcaseStage = $('showcase-stage');
 const shopModal = $('shop-modal');
+const gfxModal = $('gfx-modal');
+const touchSettingsModal = $('touch-settings-modal');
+const layoutEditBar = $('layout-edit-bar');
+const btnSaveLayout = $('btn-save-layout');
 const profileModal = $('profile-modal');
+const endFlash = $('end-flash');
 const endModal = $('end-modal');
 
 const p1NameEl = $('hud-p1-name');
@@ -94,12 +110,11 @@ const panelOnline = $('panel-online');
 const roomCards = $('room-cards');
 const btnStartRoom1 = $('btn-start-room1');
 const btnContinueBest = $('btn-continue-best');
+const btnQuickMatch = $('btn-quick-match');
 
 const outfitChips = $('outfit-chips');
 const accChips = $('acc-chips');
 const auraChips = $('aura-chips');
-const upgradeList = $('upgrade-list');
-const upgradeFeedback = $('upgrade-feedback');
 const btnReplayIntro = $('btn-replay-intro');
 
 const netName = $<HTMLInputElement>('net-name');
@@ -115,15 +130,38 @@ const waitingCode = $('waiting-code');
 const btnCancelRoom = $('btn-cancel-room');
 const onlineStatus = $('online-status');
 
-const btnThermal = $('btn-thermal');
-const btnTouchOpt = $('btn-touch-opt');
+const btnOpenGfx = $('btn-open-gfx');
+const btnOpenTouchCfg = $('btn-open-touch-cfg');
 const btnMuteMenu = $('btn-mute-menu');
 
-const shopKizil = $('shop-kizil');
+const shopGold = $('shop-gold');
+const shopTabPerm = $('shop-tab-perm');
+const shopTabRent = $('shop-tab-rent');
+const shopPanelPerm = $('shop-panel-perm');
+const shopPanelRent = $('shop-panel-rent');
+const upgradeList = $('upgrade-list');
 const shopDurations = $('shop-durations');
 const shopList = $('shop-list');
 const shopFeedback = $('shop-feedback');
 const btnCloseShop = $('btn-close-shop');
+
+const btnCloseGfx = $('btn-close-gfx');
+const gfxPresetBtns = $('gfx-preset-btns');
+const gfxShadowBtns = $('gfx-shadow-btns');
+const gfxFpsBtns = $('gfx-fps-btns');
+const gfxResVal = $('gfx-res-val');
+const gfxResSlider = $<HTMLInputElement>('gfx-res-slider');
+const btnGfxAuto = $('btn-gfx-auto');
+const gfxStatus = $('gfx-status');
+
+const btnCloseTouchCfg = $('btn-close-touch-cfg');
+const touchPresetBtns = $('touch-preset-btns');
+const tcfgScaleVal = $('tcfg-scale-val');
+const tcfgScaleSlider = $<HTMLInputElement>('tcfg-scale-slider');
+const tcfgSensVal = $('tcfg-sens-val');
+const tcfgSensSlider = $<HTMLInputElement>('tcfg-sens-slider');
+const btnEditLayout = $('btn-edit-layout');
+const btnResetLayout = $('btn-reset-layout');
 
 const profNameInput = $<HTMLInputElement>('prof-name-input');
 const profStats = $('prof-stats');
@@ -144,22 +182,14 @@ const sbHitsP1 = $('sb-hits-p1');
 const sbHitsP2 = $('sb-hits-p2');
 const sbMaxHit = $('sb-max-hit');
 const sbPropsBroken = $('sb-props-broken');
-const sbKizil = $('sb-kizil');
+const sbGold = $('sb-gold');
 const btnRetry = $('btn-retry');
 const btnEndMenu = $('btn-end-menu');
 
 const CAM_LABELS: Record<CameraMode, string> = {
-  shoulder: '📷 Omuz',
-  fps: '📷 1. Şahıs',
-  side: '📷 Kenar',
-  corner: '📷 Köşe'
-};
-
-const QUALITY_CYCLE: QualityPreset[] = ['cool', 'balanced', 'ultra'];
-const QUALITY_LABELS: Record<QualityPreset, string> = {
-  cool: '❄️ Isınma Koruma: Serin (40 FPS)',
-  balanced: '⚡ Grafik: Dengeli (50 FPS)',
-  ultra: '✨ Grafik: Ultra 3D (60 FPS)'
+  arena: '📷 Arena',
+  third: '📷 3. Şahıs',
+  first: '📷 1. Şahıs'
 };
 
 const saveMgr = new SaveManager();
@@ -173,6 +203,8 @@ controls.attachTouchDom({
   touchLayer: $('touch-layer'),
   joyZone: $('joy-zone'),
   joyKnob: $('joy-knob'),
+  aimJoyZone: $('aim-joy-zone'),
+  aimJoyKnob: $('aim-joy-knob'),
   btnThrow: $('t-throw'),
   btnGrab: $('t-grab'),
   btnKick: $('t-kick'),
@@ -181,10 +213,26 @@ controls.attachTouchDom({
   btnHeal: $('t-heal')
 });
 
+// Show "Kontrol Ayarları" button only on touch-capable devices
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+if (isTouchDevice) {
+  btnOpenTouchCfg.classList.remove('hidden');
+}
+
 let selectedDuration: RentalDuration = 1;
-let touchOverride: boolean | null = null;
 let endShown = false;
 let introVoiceOn = true;
+
+function animateCountUp(el: HTMLElement, target: number, prefix = '', suffix = '', durationMs = 680) {
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / durationMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = `${prefix}${Math.round(target * eased)}${suffix}`;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 const spawnPopup = (p: PopupEvent) => {
   const el = document.createElement('div');
@@ -208,7 +256,7 @@ const spawnBubble = (b: SpeechBubbleEvent) => {
   window.setTimeout(() => el.remove(), 2400);
 };
 
-function renderWardrobeAndUpgrades() {
+function renderWardrobe() {
   const d = saveMgr.data;
   outfitChips.querySelectorAll('.w-chip').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-outfit') === d.customization.outfitStyle);
@@ -219,41 +267,6 @@ function renderWardrobeAndUpgrades() {
   auraChips.querySelectorAll('.w-chip').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-aura') === d.customization.aura);
   });
-
-  const defs: { key: keyof CharacterUpgrades; title: string; desc: string }[] = [
-    { key: 'strength', title: '💪 Kaldırma Gücü', desc: 'Ağır eşyaları daha erken aç' },
-    { key: 'armor', title: '🛡️ Kalıcı Zırh (+15)', desc: 'Maça ekstra zırhla başla' },
-    { key: 'speed', title: '⚡ Çeviklik (+%7 Hız)', desc: 'Daha hızlı kaç ve yaklaş' }
-  ];
-
-  upgradeList.innerHTML = '';
-  for (const def of defs) {
-    const lv = d.upgrades[def.key];
-    const row = document.createElement('div');
-    row.className = 'upg-row';
-    const left = document.createElement('div');
-    left.innerHTML = `<strong>${def.title} (Sv.${lv}/3)</strong><br><small>${def.desc}</small>`;
-    const btn = document.createElement('button');
-    btn.className = 'upg-btn';
-    btn.type = 'button';
-    if (lv >= 3) {
-      btn.textContent = 'MAX';
-      btn.disabled = true;
-    } else {
-      const cost = UPGRADE_COSTS[lv];
-      btn.textContent = `Geliştir: ${cost} 🔴`;
-      btn.addEventListener('click', () => {
-        sfx.playUiClick();
-        const res = saveMgr.upgradeStat(def.key);
-        upgradeFeedback.textContent = res.msg;
-        if (res.ok) sfx.playShopBuy();
-        renderMiniProfileAndTower();
-        renderWardrobeAndUpgrades();
-      });
-    }
-    row.append(left, btn);
-    upgradeList.appendChild(row);
-  }
 }
 
 function renderMiniProfileAndTower() {
@@ -262,29 +275,59 @@ function renderMiniProfileAndTower() {
   miniAvatar.textContent = d.gender === 'male' ? '👨' : '👩';
   miniName.textContent = d.name;
   const strLv = saveMgr.getPlayerStrengthLevel(d.bestRoom);
-  miniMeta.textContent = `Oda ${d.bestRoom}/7 • Güç Lv.${strLv}`;
-  miniKizil.textContent = String(d.kizil);
+  miniMeta.textContent = `Kat ${d.bestRoom}/7 • Güç Lv.${strLv}`;
+  miniGold.textContent = String(d.kizil);
   netName.value = d.name;
 
   roleMale.classList.toggle('active', d.gender === 'male');
   roleFemale.classList.toggle('active', d.gender === 'female');
-  btnContinueBest.textContent = `${d.bestRoom}. ODADAN DEVAM ET`;
+  btnContinueBest.textContent = `${d.bestRoom}. KATTAN DEVAM`;
 
   roomCards.innerHTML = '';
   for (const t of ROOM_TIERS) {
     const card = document.createElement('div');
     const unlocked = t.roomNumber <= d.bestRoom;
     card.className = `room-card ${unlocked ? 'unlocked' : ''} ${t.roomNumber === 7 ? 'boss' : ''}`;
-    card.innerHTML = `<strong>${t.roomNumber}. ${t.roomTitle}</strong><span>${t.tierName} • ${t.enemyHp}+${t.enemyArmor}</span>`;
+    card.innerHTML = `<strong>${t.roomNumber}. ${t.enemyName}</strong><span>${t.roomTitle} • ${t.enemyHp}+${t.enemyArmor}</span>`;
     roomCards.appendChild(card);
   }
 }
 
 function renderShop() {
   saveMgr.pruneExpiredRentals();
-  shopKizil.textContent = String(saveMgr.data.kizil);
-  shopList.innerHTML = '';
+  shopGold.textContent = String(saveMgr.data.kizil);
 
+  // Permanent Upgrades (fixed prices: 50 / 100 / 60 Altın)
+  upgradeList.innerHTML = '';
+  for (const def of PERMANENT_UPGRADES) {
+    const lv = saveMgr.data.upgrades[def.key];
+    const row = document.createElement('div');
+    row.className = 'upg-row';
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${def.title} (Sv.${lv}/${def.maxLevel})</strong><br><small>${def.desc}</small>`;
+    const btn = document.createElement('button');
+    btn.className = 'upg-btn';
+    btn.type = 'button';
+    if (lv >= def.maxLevel) {
+      btn.textContent = 'MAX';
+      btn.disabled = true;
+    } else {
+      btn.textContent = `${def.cost} 🪙`;
+      btn.addEventListener('click', () => {
+        sfx.playUiClick();
+        const res = saveMgr.upgradeStat(def.key);
+        shopFeedback.textContent = res.msg;
+        if (res.ok) sfx.playShopBuy();
+        renderShop();
+        renderMiniProfileAndTower();
+      });
+    }
+    row.append(left, btn);
+    upgradeList.appendChild(row);
+  }
+
+  // Timed Rental Items (40 / 100 / 200 / 650 Altın)
+  shopList.innerHTML = '';
   for (const item of SHOP_ITEMS) {
     const active = saveMgr.isItemActive(item.id);
     const rem = saveMgr.getRemainingLabel(item.id);
@@ -303,7 +346,7 @@ function renderShop() {
     const buyBtn = document.createElement('button');
     buyBtn.className = 'buy-btn';
     buyBtn.type = 'button';
-    buyBtn.textContent = `${selectedDuration} Gün: ${price} 🔴`;
+    buyBtn.textContent = `${selectedDuration} Gün: ${price} 🪙`;
     buyBtn.addEventListener('click', () => {
       sfx.playUiClick();
       const res = saveMgr.rentItem(item.id, selectedDuration);
@@ -332,16 +375,44 @@ function renderShop() {
   }
 }
 
+function renderGfxModal(engine: GameEngine) {
+  const s = engine.gfxSettings;
+  gfxPresetBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-preset') === s.preset);
+  });
+  gfxShadowBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-shadow') === s.shadows);
+  });
+  gfxFpsBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.classList.toggle('active', Number(b.getAttribute('data-fps')) === s.fpsCap);
+  });
+  gfxResSlider.value = String(s.resScale);
+  gfxResVal.textContent = `${s.resScale}%`;
+}
+
+function renderTouchCfgModal() {
+  const s = controls.touchSettings;
+  touchPresetBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-tp') === s.preset);
+  });
+  const scalePct = Math.round(s.scale * 100);
+  const sensPct = Math.round(s.sensitivity * 100);
+  tcfgScaleSlider.value = String(scalePct);
+  tcfgScaleVal.textContent = `${scalePct}%`;
+  tcfgSensSlider.value = String(sensPct);
+  tcfgSensVal.textContent = `${sensPct}%`;
+}
+
 async function boot() {
   await models.loadAll((pct, label) => {
     loadFill.style.width = `${pct}%`;
-    loadText.textContent = `3D Model yükleniyor (${label})... %${pct}`;
+    loadText.textContent = `3D Modeller yükleniyor (${label})... %${pct}`;
   });
 
   loadingScreen.classList.add('hidden');
   netUrl.value = getDefaultServerUrl();
   renderMiniProfileAndTower();
-  renderWardrobeAndUpgrades();
+  renderWardrobe();
 
   const engine = new GameEngine($('canvas-wrap'), models, saveMgr, sfx, controls, net, {
     onPopup: spawnPopup,
@@ -354,14 +425,16 @@ async function boot() {
       introProgressFill.style.width = `${Math.round(frame.progress * 100)}%`;
     },
     onHud: (hud: HudState) => {
+      const inSplash = hud.phase === 'splash';
       const inIntro = hud.phase === 'intro';
       const inMenu = hud.phase === 'menu';
+      splashScreen.classList.toggle('hidden', !inSplash);
       introOverlay.classList.toggle('hidden', !inIntro);
       menuOverlay.classList.toggle('hidden', !inMenu);
-      profileMiniBox.classList.toggle('hidden', !inMenu);
-      hudEl.classList.toggle('hidden', inMenu || inIntro);
+      profileCluster.classList.toggle('hidden', !inMenu);
+      hudEl.classList.toggle('hidden', inMenu || inIntro || inSplash);
 
-      if (inMenu || inIntro) {
+      if (inMenu || inIntro || inSplash) {
         endModal.classList.add('hidden');
         endShown = false;
         return;
@@ -381,11 +454,18 @@ async function boot() {
       p2HpFill.style.width = `${Math.max(0, (hud.p2Hp / hud.p2MaxHp) * 100)}%`;
       p2HpText.textContent = `CAN ${Math.ceil(hud.p2Hp)}`;
 
-      hudRoomBadge.textContent = `ODA ${hud.roomNumber}/${hud.totalRooms} • ${hud.tierName.toUpperCase()}`;
+      hudRoomBadge.textContent =
+        hud.mode === 'quick'
+          ? 'HIZLI MAÇ'
+          : hud.mode === 'host' || hud.mode === 'guest'
+          ? 'ONLINE 1v1'
+          : `KAT ${hud.roomNumber}/${hud.totalRooms} • ${hud.roomTitle.toUpperCase()}`;
+
       hudMedCnt.textContent = String(hud.medkitsLeft);
       btnCamCycle.textContent = CAM_LABELS[hud.cameraMode];
+      crosshairEl.classList.toggle('hidden', hud.cameraMode === 'arena');
 
-      if (hud.mode === 'tower') hudPing.classList.add('hidden');
+      if (hud.mode === 'tower' || hud.mode === 'quick') hudPing.classList.add('hidden');
       else {
         hudPing.classList.remove('hidden');
         hudPing.textContent = `${hud.pingMs || '--'} ms`;
@@ -396,8 +476,8 @@ async function boot() {
         inspectBox.classList.toggle('locked', hud.inspectProp.locked);
         inspectName.textContent = hud.inspectProp.name;
         inspectMeta.textContent = hud.inspectProp.locked
-          ? `🔒 KİLİTLİ (Güç Lv.${hud.inspectProp.requiredStrength} Gerekli) • Can: ${hud.inspectProp.hp}/${hud.inspectProp.maxHp}`
-          : `[E] AL • Can: ${hud.inspectProp.hp}/${hud.inspectProp.maxHp} • Hasar: ${hud.inspectProp.damage}`;
+          ? `🔒 Güç Lv.${hud.inspectProp.requiredStrength} Gerekli • Can: ${hud.inspectProp.hp}/${hud.inspectProp.maxHp}`
+          : `Can: ${hud.inspectProp.hp}/${hud.inspectProp.maxHp} • Hasar: ${hud.inspectProp.damage}`;
       } else {
         inspectBox.classList.add('hidden');
       }
@@ -405,7 +485,7 @@ async function boot() {
       if (hud.heldPropName) {
         heldStrip.classList.remove('hidden');
         heldTitle.textContent = hud.heldPropName;
-        heldHp.textContent = `Eşya Canı: ${hud.heldPropHp}/${hud.heldPropMaxHp} • ${hud.heldPropDamage} Hasar`;
+        heldHp.textContent = `Can: ${hud.heldPropHp}/${hud.heldPropMaxHp} • ${hud.heldPropDamage} Hasar`;
         chargeFill.style.width = `${Math.round(hud.chargeRatio * 100)}%`;
       } else {
         heldStrip.classList.add('hidden');
@@ -423,34 +503,52 @@ async function boot() {
         endShown = true;
         const localSlot = hud.mode === 'guest' ? 2 : 1;
         const won = hud.winnerSlot === localSlot;
-        mkKicker.textContent = won ? `ODA ${hud.roomNumber}/${hud.totalRooms} • ZAFER` : `ODA ${hud.roomNumber}/${hud.totalRooms} • NAKAVT`;
-        endTitle.textContent = won ? 'NAKAVT • ZAFER!' : 'YERE SERİLDİN!';
+
+        endFlash.classList.remove('go');
+        void endFlash.offsetWidth;
+        endFlash.classList.add('go');
+
+        mkKicker.textContent =
+          hud.mode === 'quick'
+            ? won ? 'HIZLI MAÇ • KAZANDIN' : 'HIZLI MAÇ • KAYBETTİN'
+            : hud.mode === 'host' || hud.mode === 'guest'
+            ? 'ONLINE 1v1 SONUCU'
+            : `KAT ${hud.roomNumber}/${hud.totalRooms} • ${won ? 'ZAFER' : 'KOVULDUN'}`;
+        endTitle.textContent = hud.bannerTitle || (won ? 'ZAFER' : 'KOVULDUN');
         endSub.textContent = hud.bannerSub;
         mkP1Name.textContent = hud.p1Name;
         mkP1Hp.textContent = `${Math.ceil(hud.p1Hp)} CAN • ${Math.ceil(hud.p1Armor)} ZIRH`;
         mkP2Name.textContent = hud.p2Name;
         mkP2Hp.textContent = `${Math.ceil(hud.p2Hp)} CAN • ${Math.ceil(hud.p2Armor)} ZIRH`;
-        sbDmgP1.textContent = String(hud.scoreboard.p1Damage);
-        sbDmgP2.textContent = String(hud.scoreboard.p2Damage);
-        sbHitsP1.textContent = String(hud.scoreboard.p1Hits);
-        sbHitsP2.textContent = String(hud.scoreboard.p2Hits);
-        sbMaxHit.textContent = String(hud.scoreboard.maxSingleHit);
-        sbPropsBroken.textContent = `${hud.scoreboard.propsBroken} Eşya`;
-        sbKizil.textContent = `+${hud.scoreboard.kizilEarned} KIZIL`;
+
+        animateCountUp(sbDmgP1, hud.scoreboard.p1Damage);
+        animateCountUp(sbDmgP2, hud.scoreboard.p2Damage);
+        animateCountUp(sbHitsP1, hud.scoreboard.p1Hits);
+        animateCountUp(sbHitsP2, hud.scoreboard.p2Hits);
+        animateCountUp(sbMaxHit, hud.scoreboard.maxSingleHit);
+        animateCountUp(sbPropsBroken, hud.scoreboard.propsBroken, '', ' Eşya');
+        animateCountUp(sbGold, hud.scoreboard.kizilEarned, '+', ' ALTIN');
+
+        btnRetry.textContent =
+          hud.mode === 'host' || hud.mode === 'guest' ? 'RÖVANŞ İSTE' : 'TEKRAR SAVAŞ';
         endModal.classList.remove('hidden');
         renderMiniProfileAndTower();
       }
     }
   });
 
-  btnThermal.textContent = QUALITY_LABELS[engine.quality];
-
-  // Play Intro Greeting Video on first launch!
-  if (!saveMgr.data.seenIntro) {
-    engine.startIntro();
-  } else {
+  // Start on Opening Splash Screen ("DOKUN VE BAŞLA")
+  engine.enterSplash();
+  const dismissSplash = () => {
+    sfx.unlock();
+    sfx.playUiClick();
     engine.returnToMenu();
-  }
+  };
+  btnSplashStart.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dismissSplash();
+  });
+  splashScreen.addEventListener('click', dismissSplash);
 
   // Intro Video Controls
   btnIntroSkip.addEventListener('click', () => {
@@ -466,7 +564,7 @@ async function boot() {
   btnIntroVoice.addEventListener('click', () => {
     introVoiceOn = !introVoiceOn;
     engine.setIntroVoice(introVoiceOn);
-    btnIntroVoice.textContent = introVoiceOn ? '🔊 Sesli Anlatım' : '🔇 Anlatım Kapalı';
+    btnIntroVoice.textContent = introVoiceOn ? '🔊 Sesli' : '🔇 Sessiz';
   });
   btnReplayIntro.addEventListener('click', () => {
     sfx.unlock();
@@ -501,7 +599,7 @@ async function boot() {
     });
   });
 
-  // Role & Wardrobe Customization
+  // Gender & Wardrobe
   roleMale.addEventListener('click', () => {
     sfx.playUiClick();
     saveMgr.setGender('male');
@@ -520,7 +618,7 @@ async function boot() {
       sfx.playUiClick();
       saveMgr.setCustomization({ outfitStyle: b.getAttribute('data-outfit') as OutfitStyle });
       engine.refreshShowcaseCharacter();
-      renderWardrobeAndUpgrades();
+      renderWardrobe();
     });
   });
   accChips.querySelectorAll('.w-chip').forEach((b) => {
@@ -528,7 +626,7 @@ async function boot() {
       sfx.playUiClick();
       saveMgr.setCustomization({ accessory: b.getAttribute('data-acc') as AccessoryKind });
       engine.refreshShowcaseCharacter();
-      renderWardrobeAndUpgrades();
+      renderWardrobe();
     });
   });
   auraChips.querySelectorAll('.w-chip').forEach((b) => {
@@ -536,7 +634,7 @@ async function boot() {
       sfx.playUiClick();
       saveMgr.setCustomization({ aura: b.getAttribute('data-aura') as AuraStyle });
       engine.refreshShowcaseCharacter();
-      renderWardrobeAndUpgrades();
+      renderWardrobe();
     });
   });
 
@@ -561,7 +659,6 @@ async function boot() {
     endModal.classList.add('hidden');
     engine.startTowerRun(1);
   });
-
   btnContinueBest.addEventListener('click', () => {
     sfx.unlock();
     sfx.playUiClick();
@@ -569,15 +666,40 @@ async function boot() {
     endModal.classList.add('hidden');
     engine.startTowerRun(saveMgr.data.bestRoom);
   });
+  btnQuickMatch.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.playUiClick();
+    endShown = false;
+    endModal.classList.add('hidden');
+    engine.startQuickMatch();
+  });
 
-  // Shop & Profile Modals
-  btnOpenShop.addEventListener('click', () => {
+  // Shop Modal (both buttons open Shop)
+  const openShop = () => {
     sfx.playUiClick();
     shopFeedback.textContent = '';
     renderShop();
     shopModal.classList.remove('hidden');
-  });
+  };
+  btnOpenShop.addEventListener('click', openShop);
+  btnMiniShop.addEventListener('click', openShop);
   btnCloseShop.addEventListener('click', () => shopModal.classList.add('hidden'));
+
+  shopTabPerm.addEventListener('click', () => {
+    sfx.playUiClick();
+    shopTabPerm.classList.add('active');
+    shopTabRent.classList.remove('active');
+    shopPanelPerm.classList.remove('hidden');
+    shopPanelRent.classList.add('hidden');
+  });
+  shopTabRent.addEventListener('click', () => {
+    sfx.playUiClick();
+    shopTabRent.classList.add('active');
+    shopTabPerm.classList.remove('active');
+    shopPanelRent.classList.remove('hidden');
+    shopPanelPerm.classList.add('hidden');
+  });
+
   shopDurations.querySelectorAll('.dur-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sfx.playUiClick();
@@ -588,46 +710,130 @@ async function boot() {
     });
   });
 
+  // Graphics Settings Modal + 2s OTOMATİK Benchmark
+  btnOpenGfx.addEventListener('click', () => {
+    sfx.playUiClick();
+    gfxStatus.textContent = '';
+    renderGfxModal(engine);
+    gfxModal.classList.remove('hidden');
+  });
+  btnCloseGfx.addEventListener('click', () => gfxModal.classList.add('hidden'));
+
+  gfxPresetBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.addEventListener('click', () => {
+      sfx.playUiClick();
+      const preset = (b.getAttribute('data-preset') as QualityPreset) || 'medium';
+      engine.applyGraphicsSettings({ ...PRESET_GFX_DEFAULTS[preset] });
+      renderGfxModal(engine);
+    });
+  });
+  gfxShadowBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.addEventListener('click', () => {
+      sfx.playUiClick();
+      const shadows = (b.getAttribute('data-shadow') as ShadowQuality) || 'low';
+      engine.applyGraphicsSettings({ ...engine.gfxSettings, shadows });
+      renderGfxModal(engine);
+    });
+  });
+  gfxFpsBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.addEventListener('click', () => {
+      sfx.playUiClick();
+      const fpsCap = (Number(b.getAttribute('data-fps')) as FpsCap) || 30;
+      engine.applyGraphicsSettings({ ...engine.gfxSettings, fpsCap });
+      renderGfxModal(engine);
+    });
+  });
+  gfxResSlider.addEventListener('input', () => {
+    const val = Number(gfxResSlider.value);
+    gfxResVal.textContent = `${val}%`;
+    engine.applyGraphicsSettings({ ...engine.gfxSettings, resScale: val });
+  });
+  btnGfxAuto.addEventListener('click', () => {
+    sfx.playUiClick();
+    btnGfxAuto.setAttribute('disabled', 'true');
+    gfxStatus.textContent = '2 saniye Ultra FPS ölçülüyor...';
+    engine.runAutoBenchmark((fps, picked) => {
+      btnGfxAuto.removeAttribute('disabled');
+      const labels: Record<QualityPreset, string> = {
+        low: 'Düşük',
+        medium: 'Orta',
+        high: 'Yüksek',
+        ultra: 'Ultra'
+      };
+      gfxStatus.textContent = `Ölçüm: ${fps} FPS → Otomatik: ${labels[picked.preset]} (${picked.fpsCap} FPS, %${picked.resScale})`;
+      renderGfxModal(engine);
+    });
+  });
+
+  // Phone-only Touch Control Settings Modal & Layout Editor
+  btnOpenTouchCfg.addEventListener('click', () => {
+    sfx.playUiClick();
+    renderTouchCfgModal();
+    touchSettingsModal.classList.remove('hidden');
+  });
+  btnCloseTouchCfg.addEventListener('click', () => touchSettingsModal.classList.add('hidden'));
+
+  touchPresetBtns.querySelectorAll('.w-chip').forEach((b) => {
+    b.addEventListener('click', () => {
+      sfx.playUiClick();
+      controls.applyPreset((b.getAttribute('data-tp') as TouchLayoutPreset) || 'classic');
+      renderTouchCfgModal();
+    });
+  });
+  tcfgScaleSlider.addEventListener('input', () => {
+    const pct = Number(tcfgScaleSlider.value);
+    tcfgScaleVal.textContent = `${pct}%`;
+    controls.setButtonScale(pct / 100);
+  });
+  tcfgSensSlider.addEventListener('input', () => {
+    const pct = Number(tcfgSensSlider.value);
+    tcfgSensVal.textContent = `${pct}%`;
+    controls.setSensitivity(pct / 100);
+  });
+  btnEditLayout.addEventListener('click', () => {
+    sfx.playUiClick();
+    touchSettingsModal.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    profileCluster.classList.add('hidden');
+    layoutEditBar.classList.remove('hidden');
+    controls.setEditLayoutMode(true);
+  });
+  btnSaveLayout.addEventListener('click', () => {
+    sfx.playUiClick();
+    controls.setEditLayoutMode(false);
+    controls.saveTouchSettings();
+    controls.syncTouchVisibility(false);
+    layoutEditBar.classList.add('hidden');
+    menuOverlay.classList.remove('hidden');
+    profileCluster.classList.remove('hidden');
+  });
+  btnResetLayout.addEventListener('click', () => {
+    sfx.playUiClick();
+    controls.resetTouchLayout();
+    renderTouchCfgModal();
+  });
+
+  // Profile Modal
   profileMiniBox.addEventListener('click', () => {
     sfx.playUiClick();
     const d = saveMgr.data;
     profNameInput.value = d.name;
-    profStats.innerHTML = `En Yüksek Oda: <b>${d.bestRoom}/7</b> • Galibiyet: <b>${d.totalWins}</b> • Kızıl: <b>${d.kizil}</b>`;
+    profStats.innerHTML = `En Yüksek Kat: <b>${d.bestRoom}/7</b> • Galibiyet: <b>${d.totalWins}</b> • Altın: <b>${d.kizil}</b>`;
     const activeRows = SHOP_ITEMS.filter((it) => saveMgr.isItemActive(it.id)).map(
       (it) => `<div>• <b>${it.name}</b> — ${saveMgr.getRemainingLabel(it.id)}</div>`
     );
-    profRentals.innerHTML = activeRows.length ? activeRows.join('') : 'Aktif süreli ürün yok.';
+    profRentals.innerHTML = activeRows.length ? activeRows.join('') : 'Aktif kiralık eşya yok.';
     profileModal.classList.remove('hidden');
   });
   btnCloseProfile.addEventListener('click', () => profileModal.classList.add('hidden'));
   btnSaveProf.addEventListener('click', () => {
-    saveMgr.data.name = profNameInput.value.trim() || 'Kavgacı';
+    saveMgr.data.name = profNameInput.value.trim() || 'Çalışan';
     saveMgr.save();
     renderMiniProfileAndTower();
     profileModal.classList.add('hidden');
   });
 
-  // Thermal, Touch & Audio Toggles
-  btnThermal.addEventListener('click', () => {
-    sfx.playUiClick();
-    const next = QUALITY_CYCLE[(QUALITY_CYCLE.indexOf(engine.quality) + 1) % QUALITY_CYCLE.length];
-    engine.applyQuality(next);
-    btnThermal.textContent = QUALITY_LABELS[next];
-  });
-
-  btnTouchOpt.addEventListener('click', () => {
-    sfx.playUiClick();
-    touchOverride = touchOverride === null ? true : touchOverride === true ? false : null;
-    const auto = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    controls.setTouchEnabled(touchOverride === null ? auto : touchOverride);
-    btnTouchOpt.textContent =
-      touchOverride === null
-        ? '🎮 Dokunmatik: Oto'
-        : touchOverride
-        ? '🎮 Dokunmatik: Açık'
-        : '🎮 Dokunmatik: Kapalı';
-  });
-
+  // Audio & In-match Controls
   const toggleMute = () => {
     const m = !sfx.isMuted();
     sfx.setMuted(m);
@@ -641,6 +847,7 @@ async function boot() {
     sfx.playUiClick();
     const mode = engine.cycleCamera();
     btnCamCycle.textContent = CAM_LABELS[mode];
+    crosshairEl.classList.toggle('hidden', mode === 'arena');
   });
 
   btnMedkitHud.addEventListener('click', () => {
@@ -649,27 +856,33 @@ async function boot() {
 
   const leaveToMenu = () => {
     sfx.playUiClick();
-    if (engine.mode !== 'tower') net.leaveRoom();
+    if (engine.mode !== 'tower' && engine.mode !== 'quick') net.leaveRoom();
     engine.returnToMenu();
     renderMiniProfileAndTower();
   };
   btnLeaveHud.addEventListener('click', leaveToMenu);
   btnEndMenu.addEventListener('click', leaveToMenu);
   btnRetry.addEventListener('click', () => {
+    if (engine.mode === 'host' || engine.mode === 'guest') {
+      net.sendRematch();
+      btnRetry.textContent = 'RAKİP BEKLENİYOR...';
+      return;
+    }
     endShown = false;
     endModal.classList.add('hidden');
-    engine.startTowerRun(saveMgr.data.bestRoom);
+    if (engine.mode === 'quick') engine.startQuickMatch();
+    else engine.startTowerRun(saveMgr.data.bestRoom);
   });
 
   // Wi-Fi LAN Scan & Online 1v1
   btnScanLan.addEventListener('click', async () => {
     sfx.playUiClick();
-    onlineStatus.textContent = 'Aynı Wi-Fi üzerindeki odalar taranıyor...';
+    onlineStatus.textContent = 'Aynı Wi-Fi odaları taranıyor...';
     lanRoomsList.innerHTML = '';
     try {
       const openRooms = await fetchLanRooms(netUrl.value);
       if (openRooms.length === 0) {
-        onlineStatus.textContent = 'Şu an açık oda yok — "ODA KUR" ile sen başlatabilirsin!';
+        onlineStatus.textContent = 'Açık oda yok — "ODA KUR" ile sen başlatabilirsin.';
         return;
       }
       onlineStatus.textContent = `${openRooms.length} açık oda bulundu!`;
@@ -693,17 +906,27 @@ async function boot() {
     }
   });
 
+  let lastHostName = 'Oyuncu 1';
+  let lastGuestName = 'Oyuncu 2';
+
   net.callbacks.onRoomCreated = (code) => {
     lobbyActions.classList.add('hidden');
     waitingBox.classList.remove('hidden');
     waitingCode.textContent = code;
-    onlineStatus.textContent = 'Oda kuruldu, arkadaşın bekleniyor...';
+    onlineStatus.textContent = 'Oda kuruldu, rakip bekleniyor...';
   };
   net.callbacks.onMatchReady = (_c, hostName, guestName) => {
+    lastHostName = hostName;
+    lastGuestName = guestName;
     lobbyActions.classList.remove('hidden');
     waitingBox.classList.add('hidden');
     onlineStatus.textContent = '';
     engine.startOnlineMatch(net.role === 'guest' ? 'guest' : 'host', hostName, guestName);
+  };
+  net.callbacks.onRematchStart = () => {
+    endShown = false;
+    endModal.classList.add('hidden');
+    engine.startOnlineMatch(net.role === 'guest' ? 'guest' : 'host', lastHostName, lastGuestName);
   };
   net.callbacks.onError = (m) => {
     onlineStatus.textContent = `Hata: ${m}`;

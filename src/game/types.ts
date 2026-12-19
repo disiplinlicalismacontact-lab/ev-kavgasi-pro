@@ -1,10 +1,34 @@
-export type CameraMode = 'shoulder' | 'fps' | 'side' | 'corner';
-export type QualityPreset = 'cool' | 'balanced' | 'ultra';
+export type CameraMode = 'arena' | 'third' | 'first';
+export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
+export type ShadowQuality = 'off' | 'low' | 'high';
+export type FpsCap = 30 | 45 | 60;
+export type FloorThemeKey = 'normal' | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type GenderRole = 'male' | 'female';
 export type OutfitStyle = 'classic' | 'street' | 'royal' | 'cyber' | 'crimson';
 export type AccessoryKind = 'none' | 'sunglasses' | 'crown' | 'cap' | 'cape';
 export type AuraStyle = 'none' | 'cyan' | 'gold' | 'fire';
 export type ShowcasePose = 'idle' | 'wave' | 'combat' | 'run';
+
+export interface GraphicsSettings {
+  preset: QualityPreset;
+  shadows: ShadowQuality;
+  fpsCap: FpsCap;
+  resScale: number; // 50..200
+}
+
+export type TouchLayoutPreset = 'classic' | 'finger2' | 'finger3' | 'finger4';
+
+export interface TouchWidgetPos {
+  x: number; // percentage 0..100
+  y: number; // percentage 0..100
+}
+
+export interface TouchControlSettings {
+  preset: TouchLayoutPreset;
+  scale: number; // 0.7..1.4
+  sensitivity: number; // 0.4..2.5
+  positions: Record<string, TouchWidgetPos>;
+}
 
 export interface CharacterCustomization {
   outfitStyle: OutfitStyle;
@@ -13,22 +37,22 @@ export interface CharacterCustomization {
 }
 
 export interface CharacterUpgrades {
-  strength: number; // 0..3
-  armor: number; // 0..3
-  speed: number; // 0..3
+  armor: number; // 0..10 (+10 Zırh each, 50 Altın)
+  hp: number; // 0..5 (+20 Can each, 100 Altın, cap 200 HP)
+  power: number; // 0..10 (+6% Hasar each, 60 Altın)
 }
-export type GameMode = 'tower' | 'host' | 'guest';
+export type GameMode = 'tower' | 'quick' | 'host' | 'guest';
 export type WeaponKind = 'none' | 'pan' | 'pistol' | 'gold_pistol';
 export type RentalDuration = 1 | 3 | 7 | 30;
 
 export type RoomTierName =
-  | 'Başlangıç'
-  | 'Amatör'
-  | 'Orta Seviye'
-  | 'Profesyonel'
-  | 'Süper Yıldız'
-  | 'Deneyimli Usta'
-  | 'Efsanevi Boss';
+  | '1. KAT'
+  | '2. KAT'
+  | '3. KAT'
+  | '4. KAT'
+  | '5. KAT'
+  | '6. KAT'
+  | 'SON BOSS';
 
 export interface RoomTierSpec {
   roomNumber: number; // 1..7
@@ -168,6 +192,7 @@ export interface PropInspectInfo {
 }
 
 export type MatchPhase =
+  | 'splash'
   | 'intro'
   | 'menu'
   | 'countdown'

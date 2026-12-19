@@ -1,64 +1,71 @@
-import { ShopItemId, ShopItemSpec } from './types';
+import { RentalDuration, ShopItemId, ShopItemSpec } from './types';
+
+const STANDARD_RENTAL_PRICES: Record<RentalDuration, number> = {
+  1: 40,
+  3: 100,
+  7: 200,
+  30: 650
+};
 
 export const SHOP_ITEMS: ShopItemSpec[] = [
   {
     id: 'medkit',
     name: 'Acil İlk Yardım Kiti',
     category: 'Hayatta Kalma',
-    description: 'Ana Can normalde ASLA yenilenmez! Maç içinde [H] ile anında +45 Ana Can basar.',
-    prices: { 1: 8, 3: 14, 7: 25, 30: 55 }
+    description: 'Ana Can normalde yenilenmez! Bota karşı [H] ile +45 Can basar. (Online 1v1 kapalı)',
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'armor_vest',
-    name: 'Ağır Çelik Zırh',
+    name: 'Çelik Zırh Yeleği',
     category: 'Hayatta Kalma',
-    description: 'Başlangıç Zırhını 50 yerine 85 yapar, zırh yenilenmesini hızlandırır.',
-    prices: { 1: 12, 3: 28, 7: 55, 30: 140 }
+    description: 'Kiralık: başlangıç zırhına +35 ekler, zırh doluşunu hızlandırır. Süre bitince biter.',
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'battle_jacket',
-    name: 'Kavgacı Deri Ceket',
+    name: 'Yönetici Ceketi (+30 Can)',
     category: 'Hayatta Kalma',
-    description: 'Maksimum Ana Canını 100 yerine 130 seviyesine çıkarır.',
-    prices: { 1: 14, 3: 32, 7: 65, 30: 165 }
+    description: 'Kiralık: maksimum Ana Canı +30 artırır. Online 1v1 maçlarda kapalıdır.',
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'power_gloves',
-    name: 'Demir Güç Eldiveni',
+    name: 'Kaldırma Eldiveni',
     category: 'Güçlendirme',
-    description: 'Kaldırma gücüne +2 Seviye ekler! İlk odadan itibaren Sandalye ve Şkaf kaldır.',
-    prices: { 1: 10, 3: 24, 7: 48, 30: 120 }
+    description: 'Kiralık: kaldırma gücüne +2 Seviye ekler! Arşiv dolabını erken kaldır.',
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'speed_shoes',
-    name: 'Hız Spor Ayakkabı',
+    name: 'Ofis Koşu Ayakkabısı',
     category: 'Güçlendirme',
-    description: 'Hareket hızını %24 artırır, fırlatılan eşyalardan kaçmayı kolaylaştırır.',
-    prices: { 1: 9, 3: 22, 7: 44, 30: 110 }
+    description: 'Kiralık: hareket hızını %20 artırır. Sadece bota karşı çalışır.',
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'iron_pan',
-    name: 'Döküm Demir Tava',
+    name: 'Ağır Sunum Tepsisi',
     category: 'Silah',
-    description: 'Yakın dövüşte tekme ve vuruş hasarını ikiye katlayan ağır tava.',
+    description: 'Kiralık: yakın dövüşte tekme ve darbe hasarını ikiye katlar. Süre bitince biter.',
     weaponKind: 'pan',
-    prices: { 1: 14, 3: 34, 7: 68, 30: 170 }
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'pistol_9mm',
     name: '9mm Taktik Tabanca',
     category: 'Silah',
-    description: 'Elin boşken direkt ateş et! Her mermi 18 hasar vurur ve zırhı deler.',
+    description: 'Kiralık: elin boşken ateş et! 18 hasar vurur. Online 1v1 maçlarda kapalıdır.',
     weaponKind: 'pistol',
-    prices: { 1: 22, 3: 52, 7: 98, 30: 240 }
+    prices: { ...STANDARD_RENTAL_PRICES }
   },
   {
     id: 'gold_pistol',
-    name: 'Altın Şampiyon Tabanca',
+    name: 'Altın Patron Tabancası',
     category: 'Silah',
-    description: 'Boss katili! Yüksek hızlı 28 hasarlı altın mermiler ateşler.',
+    description: 'Kiralık: yüksek hızlı 28 hasarlı mermiler. Süre bitince etkisi sona erer.',
     weaponKind: 'gold_pistol',
-    prices: { 1: 36, 3: 82, 7: 155, 30: 380 }
+    prices: { ...STANDARD_RENTAL_PRICES }
   }
 ];
 

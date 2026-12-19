@@ -18,11 +18,14 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
   '.ico': 'image/x-icon'
 };
 
 const rooms = new Map();
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const IDLE_ROOM_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 function makeCode() {
   for (let i = 0; i < 100; i++) {
@@ -120,6 +123,11 @@ function cleanup(ws) {
 wss.on('connection', (ws) => {
   ws.roomCode = null;
   ws.role = null;
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
   ws.on('message', (raw) => {
     let msg;
     try {
@@ -136,7 +144,15 @@ wss.on('connection', (ws) => {
       cleanup(ws);
       const code = makeCode();
       const hostName = String(msg.name || 'Oyuncu 1').trim().slice(0, 14) || 'Oyuncu 1';
-      rooms.set(code, { code, host: ws, guest: null, hostName, guestName: 'Oyuncu 2' });
+      rooms.set(code, {
+        code,
+        host: ws,
+        guest: null,
+        hostName,
+        guestName: 'Oyuncu 2',
+        lastActivity: Date.now(),
+        rematchVotes: new Set()
+      });
       ws.roomCode = code;
       ws.role = 'host';
       sendJson(ws, { type: 'room_created', code, hostName });
@@ -157,6 +173,8 @@ wss.on('connection', (ws) => {
       const guestName = String(msg.name || 'Oyuncu 2').trim().slice(0, 14) || 'Oyuncu 2';
       r.guest = ws;
       r.guestName = guestName;
+      r.lastActivity = Date.now();
+      r.rematchVotes.clear();
       ws.roomCode = code;
       ws.role = 'guest';
       sendJson(ws, { type: 'room_joined', code, hostName: r.hostName, guestName });
@@ -171,6 +189,17 @@ wss.on('connection', (ws) => {
     }
     const r = ws.roomCode ? rooms.get(ws.roomCode) : null;
     if (!r) return;
+    r.lastActivity = Date.now();
+
+    if (msg.type === 'rematch' && (ws.role === 'host' || ws.role === 'guest')) {
+      r.rematchVotes.add(ws.role);
+      if (r.rematchVotes.has('host') && r.rematchVotes.has('guest') && r.host && r.guest) {
+        r.rematchVotes.clear();
+        sendJson(r.host, { type: 'rematch_start' });
+        sendJson(r.guest, { type: 'rematch_start' });
+      }
+      return;
+    }
     if (msg.type === 'input' && ws.role === 'guest' && r.host) {
       sendJson(r.host, { type: 'input', payload: msg.payload });
     } else if ((msg.type === 'state' || msg.type === 'event') && ws.role === 'host' && r.guest) {
@@ -181,8 +210,39 @@ wss.on('connection', (ws) => {
   ws.on('error', () => cleanup(ws));
 });
 
+// 30s WebSocket heartbeat + idle/empty room sweep
+const heartbeatInterval = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) {
+      cleanup(ws);
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+  const now = Date.now();
+  for (const [code, r] of rooms.entries()) {
+    const isEmpty = !r.host && !r.guest;
+    const isIdle = now - (r.lastActivity || now) > IDLE_ROOM_TTL_MS;
+    if (isEmpty || isIdle) {
+      if (r.host) {
+        r.host.roomCode = null;
+        r.host.role = null;
+      }
+      if (r.guest) {
+        r.guest.roomCode = null;
+        r.guest.role = null;
+      }
+      rooms.delete(code);
+    }
+  }
+}, 30000);
+
+wss.on('close', () => clearInterval(heartbeatInterval));
+
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n=== EV KAVGASI PRO 3D SUNUCUSU (PORT ${PORT}) ===`);
+  console.log(`\n=== ZAM KAVGASI 3D SUNUCUSU (PORT ${PORT}) ===`);
   console.log(`Tarayici : http://localhost:${PORT}`);
   for (const ip of getLanIps()) {
     console.log(`Wi-Fi APK: ws://${ip}:${PORT}`);

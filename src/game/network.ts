@@ -4,6 +4,7 @@ export interface NetCallbacks {
   onRoomCreated?: (code: string, hostName: string) => void;
   onRoomJoined?: (code: string, hostName: string, guestName: string) => void;
   onMatchReady?: (code: string, hostName: string, guestName: string) => void;
+  onRematchStart?: () => void;
   onOpponentLeft?: (reason: string) => void;
   onError?: (msg: string) => void;
   onGuestInput?: (inp: NetPlayerInput) => void;
@@ -150,6 +151,9 @@ export class MultiplayerClient {
           String(msg.guestName || 'Oyuncu 2')
         );
         break;
+      case 'rematch_start':
+        this.callbacks.onRematchStart?.();
+        break;
       case 'input':
         this.callbacks.onGuestInput?.(msg.payload as NetPlayerInput);
         break;
@@ -194,6 +198,10 @@ export class MultiplayerClient {
 
   public sendEvent(p: NetGameEvent): void {
     this.send({ type: 'event', payload: p });
+  }
+
+  public sendRematch(): void {
+    this.send({ type: 'rematch' });
   }
 
   public leaveRoom(): void {

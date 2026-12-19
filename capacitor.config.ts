@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.zamkavgasi.pro3d',
+  appId: 'com.antigravity.zamkavgasi3d',
   appName: 'ZAM KAVGASI 3D',
   webDir: 'dist',
   server: {
